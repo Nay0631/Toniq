@@ -87,7 +87,7 @@
     "eq":        { "low": 2, "mid": -1, "high": 0 },
     "compressor":{ "threshold": -20, "ratio": 2.5, "attack": 0.02, "release": 0.3 },
     "limiter":   { "threshold": -2 },
-    "gain":      0,
+    "gain":      -0.5,
     "swing":     0,
     "sidechain": 0
   },
