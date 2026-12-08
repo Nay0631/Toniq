@@ -2302,6 +2302,475 @@ button.mixer-value {
 [data-skin="pop"] .hw .arr-ticks:hover { background-color: var(--hw-bar-2); }
 [data-skin="pop"] .hw .arr-head .pill.is-on { background: var(--hw-sel); color: var(--hw-sel-text); box-shadow: none; }
 
+/* ── ゴールドスキン（<html data-skin="gold">。輝く黄金の高級機材風） ──────────────
+   面・帯・箱・トラック・ブロック・ミキサーまで、できる限りすべてを金で塗る。
+   ライトは明るい純金、ダークは深いアンティークゴールド。文字は金の上で読めるよう焦げ茶（ダークはクリーム色）。
+   帯（情報バー・タブ・目盛り）は一段濃い金、選択中・ON はいちばん明るく磨いた金に光（glow）を付ける。
+   アレンジャーのブロック・ミキサーのパートの色は、金の種類（イエロー・ローズ・ホワイト・グリーンゴールドなど）で塗り分ける。
+   カスタムモードの画面ではアプリ共通のトークン（--surface / --text など）も金に向け、ピアノロール・パンくず・背景も金にする。
+   金の色は --gold-*、金属の面のグラデーションは --gold-metal（磨いた金）・--gold-panel（面）・--gold-band（帯） */
+:root[data-skin="gold"] {
+  --hw-bg:         #ecc962;
+  --hw-bg-2:       #e0b64b;
+  --hw-line:       rgba(102, 66, 6, 0.32);
+  --hw-text:       #2e1d02;
+  --hw-label:      #5a3c07;
+  --hw-faint:      #85601c;
+  --hw-box:        #f8e4a2;
+  --hw-box-hover:  #fff0bf;
+  --hw-bar:        #93661a;
+  --hw-bar-2:      #b4842c;
+  --hw-bar-text:   #fff6d6;
+  --hw-bar-sub:    #f3dc9c;
+  --hw-sel:        #fff1c1;
+  --hw-sel-text:   #2e1d02;
+  --hw-green:      #6b4307;
+  --hw-orange:     #fff1c1;
+  --hw-shadow:     rgba(90, 55, 0, 0.35);
+  --knob-face:     #fbe7a6;
+  --knob-face-2:   #a87a1f;
+  --knob-edge:     #5a3c07;
+  --knob-mark:     #2e1d02;
+  --knob-arc-bg:   rgba(90, 55, 0, 0.2);
+  --slider-track:  #6b4a10;
+  --slider-cap:    #fbe39b;
+  --slider-cap-2:  #a87a1f;
+  --meter-low:     #8a5a08;
+  --meter-mid:     #fff1a8;
+  --meter-high:    #d9411c;
+  --meter-off:     rgba(90, 55, 0, 0.22);
+  --track-bg:      #f4dc92;
+  --track-grid:    rgba(110, 75, 10, 0.16);
+  --track-grid-loop: rgba(110, 75, 10, 0.38);
+  --gold-light:    #fff1c1;
+  --gold:          #e2b33f;
+  --gold-deep:     #9a6b14;
+  --gold-ink:      #2e1d02;
+  --gold-edge:     rgba(120, 80, 8, 0.55);
+  --gold-hi:       rgba(255, 250, 225, 0.7);  /* 面の上端の照り */
+  --gold-glow:     rgba(255, 214, 102, 0.75);
+  --gold-sheen:    rgba(255, 252, 235, 0.75);  /* 走る光の筋 */
+  --gold-metal:    linear-gradient(135deg, #b07d1c 0%, #f7d77a 26%, #fff6d2 42%, #e3b445 58%, #a8781a 80%, #f0cb6a 100%);
+  --gold-panel:    linear-gradient(160deg, #fbe7a3 0%, #ecc75e 30%, #f6dc8c 52%, #d9a83c 78%, #efcd6e 100%);
+  --gold-band:     linear-gradient(180deg, #c4952f 0%, #93661a 55%, #7a5312 100%);
+  --gold-page:     linear-gradient(160deg, #f6e2a0 0%, #dcb04e 35%, #f0d27f 60%, #c69433 100%);
+  /* 金の種類（パートの色。焦げ茶の文字を乗せられる明るさ） */
+  --au-yellow:     #f4cd52;
+  --au-rose:       #eba98c;
+  --au-white:      #efe8d2;
+  --au-green:      #cfc76a;
+  --au-red:        #e3955a;
+  --au-champagne:  #f3dfaa;
+  --au-antique:    #cfa654;
+  --au-pink:       #f2bfae;
+  --au-honey:      #f0b543;
+  --au-pale:       #f7ecc4;
+}
+
+:root[data-theme="dark"][data-skin="gold"] {
+  --hw-bg:         #7d5a17;
+  --hw-bg-2:       #6a4b12;
+  --hw-line:       rgba(255, 220, 140, 0.22);
+  --hw-text:       #fff3d2;
+  --hw-label:      #f2d796;
+  --hw-faint:      #c9a862;
+  --hw-box:        #4e370c;
+  --hw-box-hover:  #5e4410;
+  --hw-bar:        #3a2906;
+  --hw-bar-2:      #57400f;
+  --hw-bar-text:   #ffe9a8;
+  --hw-bar-sub:    #d8b86c;
+  --hw-green:      #ffd766;
+  --hw-shadow:     rgba(0, 0, 0, 0.55);
+  --knob-arc-bg:   rgba(255, 225, 150, 0.16);
+  --slider-track:  #2a1d04;
+  --meter-low:     #ffcf4a;
+  --meter-off:     rgba(0, 0, 0, 0.35);
+  --track-bg:      #5c4211;
+  --track-grid:    rgba(255, 220, 140, 0.1);
+  --track-grid-loop: rgba(255, 220, 140, 0.28);
+  --gold-edge:     rgba(255, 214, 120, 0.45);
+  --gold-hi:       rgba(255, 236, 170, 0.25);
+  --gold-glow:     rgba(255, 200, 70, 0.6);
+  --gold-panel:    linear-gradient(160deg, #9b7222 0%, #7a5716 35%, #8f6a1f 55%, #5f430e 100%);
+  --gold-band:     linear-gradient(180deg, #5a400d 0%, #3a2906 60%, #2c1f04 100%);
+  --gold-page:     linear-gradient(160deg, #3d2b07 0%, #6a4b12 40%, #4a3409 70%, #2c1f04 100%);
+}
+
+/* カスタムモードの画面を開いている間は、アプリ共通のトークンも金に向ける（ヘッダー・パンくず・ピアノロール・ダイアログなど） */
+:root[data-skin="gold"]:has([data-screen="custom"]:not([hidden])) {
+  --bg:             #f6df98;
+  --surface:        #fbebb5;
+  --surface-sunken: #f4dc92;
+  --border:         rgba(120, 80, 8, 0.35);
+  --border-strong:  rgba(120, 80, 8, 0.6);
+  --hover:          #fff1c1;
+  --btn-soft:       #edd083;
+  --btn-soft-hover: #f6df98;
+  --toggle-off:     #d9b65c;
+  --text:           #2e1d02;
+  --text-sub:       #4f3506;
+  --text-muted:     #6e4f14;
+  --text-faint:     #a8843a;
+  --custom:         #8a5a08;
+  --custom-soft:    #fff1c1;
+  --custom-ink:     #5a3a04;
+  --custom-line:    #d9a83c;
+  --arr-grid:       rgba(110, 75, 10, 0.16);
+  --arr-grid-loop:  rgba(110, 75, 10, 0.38);
+  --grid-bar:       rgba(110, 75, 10, 0.45);
+  --grid-beat:      rgba(110, 75, 10, 0.25);
+  --grid-16:        rgba(110, 75, 10, 0.1);
+  --line-soft:      rgba(110, 75, 10, 0.15);
+  --row-alt:        #efd384;
+  --row-out:        #e6c672;
+  --note-color:     #9a6510;
+  --note-out:       #c29a4c;
+  --playhead:       #b3260e;
+  --simple:         #8a5a08;
+  --simple-soft:    #fff1c1;
+  --simple-ink:     #5a3a04;
+  --simple-line:    #d9a83c;
+  --key-white:      #fbebb5;
+  --key-white-hover: #fff1c1;
+  --key-border:     #b58a2a;
+  --key-label:      #85601c;
+  --key-label-strong: #4f3506;
+  --key-black:      #3a2606;
+  --key-black-edge: #1e1402;
+  --key-black-hover: #5a3c07;
+  --key-label-black: #f3dc9c;
+}
+
+:root[data-theme="dark"][data-skin="gold"]:has([data-screen="custom"]:not([hidden])) {
+  --bg:             #4a3409;
+  --surface:        #6a4b12;
+  --surface-sunken: #5c4211;
+  --border:         rgba(255, 214, 120, 0.3);
+  --border-strong:  rgba(255, 214, 120, 0.55);
+  --hover:          #7d5a17;
+  --btn-soft:       #5e4410;
+  --btn-soft-hover: #7d5a17;
+  --toggle-off:     #4e370c;
+  --text:           #fff3d2;
+  --text-sub:       #f6e2ad;
+  --text-muted:     #e0c27e;
+  --text-faint:     #a8843a;
+  --custom:         #ffd766;
+  --custom-soft:    #5e4410;
+  --custom-ink:     #ffe9a8;
+  --custom-line:    #b58a2a;
+  --arr-grid:       rgba(255, 220, 140, 0.1);
+  --arr-grid-loop:  rgba(255, 220, 140, 0.28);
+  --grid-bar:       rgba(255, 220, 140, 0.4);
+  --grid-beat:      rgba(255, 220, 140, 0.2);
+  --grid-16:        rgba(255, 220, 140, 0.08);
+  --line-soft:      rgba(255, 220, 140, 0.12);
+  --row-alt:        #553c0e;
+  --row-out:        #4a3409;
+  --note-color:     #ffcf4a;
+  --note-out:       #c29a4c;
+  --playhead:       #ff7a4a;
+  --simple:         #ffd766;
+  --simple-soft:    #5e4410;
+  --simple-ink:     #ffe9a8;
+  --simple-line:    #b58a2a;
+  --key-white:      #e9cf8c;
+  --key-white-hover: #f6e2ad;
+  --key-border:     #7a5716;
+  --key-label:      #6e4f14;
+  --key-label-strong: #3a2606;
+}
+
+/* 画面の地：カスタムモードを開いている間は、ページ全体を金の地にする */
+:root[data-skin="gold"]:has([data-screen="custom"]:not([hidden])) body {
+  background: var(--gold-page) fixed;
+}
+
+[data-skin="gold"] [data-screen="custom"] .card {
+  background: var(--gold-panel);
+  border-color: var(--gold-edge);
+}
+
+/* ヘッダー・パンくず：濃い金の帯と金の板 */
+:root[data-skin="gold"]:has([data-screen="custom"]:not([hidden])) .app-header {
+  background: var(--gold-band);
+  border-bottom-color: var(--gold-edge);
+}
+
+:root[data-skin="gold"]:has([data-screen="custom"]:not([hidden])) .app-title {
+  color: var(--gold-light);
+  text-shadow: 0 1px 0 rgba(60, 35, 0, 0.6), 0 0 10px var(--gold-glow);
+}
+
+:root[data-skin="gold"]:has([data-screen="custom"]:not([hidden])) .breadcrumb {
+  background: var(--gold-panel);
+  border-bottom-color: var(--gold-edge);
+}
+
+/* パンくずの「メニューに戻る」：金の板 */
+:root[data-skin="gold"]:has([data-screen="custom"]:not([hidden])) .breadcrumb-home .breadcrumb-link {
+  background: var(--gold-metal);
+  border-color: var(--gold-edge);
+  color: var(--gold-ink);
+}
+
+/* 見出し：濃い金の文字に照り（金属のグラデーションがゆっくり動く） */
+[data-skin="gold"] .hw .panel-title {
+  position: relative;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--hw-label);
+  background-image: linear-gradient(100deg, var(--hw-label) 0%, var(--hw-label) 40%, var(--gold-light) 50%, var(--hw-label) 60%, var(--hw-label) 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: gold-text-sheen 5s ease-in-out infinite;
+}
+
+[data-skin="gold"] .hw .panel-title svg { color: var(--hw-label); }
+
+@keyframes gold-text-sheen {
+  0%, 30% { background-position: 100% 50%; }
+  70%, 100% { background-position: 0% 50%; }
+}
+
+/* BPM などの値の箱：明るい金の窓 */
+[data-skin="gold"] .hw .lcd,
+[data-skin="gold"] .hw .bpm-number {
+  color: var(--hw-text);
+  background: var(--hw-box);
+  box-shadow: inset 0 1px 3px var(--hw-shadow);
+}
+
+/* 情報バー・タブ：濃い金の帯 */
+[data-skin="gold"] .hw-bar {
+  background: var(--gold-band);
+  border-bottom: 1px solid var(--gold-edge);
+  box-shadow: inset 0 1px 0 var(--gold-hi);
+}
+
+[data-skin="gold"] .hw-bar .info-item { border-left-color: var(--gold-edge); }
+[data-skin="gold"] .hw-bar .btn:not(.btn-stop) {
+  color: var(--gold-ink);
+  background: var(--gold-metal);
+  border-color: var(--gold-edge);
+}
+
+[data-skin="gold"] .hw-tabs {
+  background: var(--gold-band);
+  border-bottom: 1px solid var(--gold-edge);
+}
+
+[data-skin="gold"] .hw-tabs button { color: var(--hw-bar-text); }
+[data-skin="gold"] [data-screen="custom"] .hw-tabs button.is-active {
+  color: var(--gold-ink);
+  background: var(--gold-metal);
+  border-color: var(--gold-light);
+  box-shadow: 0 0 12px var(--gold-glow);
+}
+
+/* 再生ボタン：金の延べ棒。光の筋が斜めに走る */
+[data-skin="gold"] .hw-bar .btn-play {
+  position: relative;
+  overflow: hidden;
+  color: var(--gold-ink);
+  font-weight: 800;
+  background: var(--gold-metal);
+  border-color: var(--gold-light);
+  box-shadow: 0 0 14px var(--gold-glow);
+}
+
+[data-skin="gold"] .hw-bar .btn:not(.btn-stop):hover { background: var(--gold-metal); filter: brightness(1.08); }
+
+[data-skin="gold"] .hw-bar .btn-play::after,
+[data-skin="gold"] .hw .card::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -60%;
+  width: 40%;
+  background: linear-gradient(100deg, transparent, var(--gold-sheen), transparent);
+  transform: skewX(-20deg);
+  animation: gold-sweep 3.6s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* モジュールの面にも、ときどき大きな光が横切る（ボタンより遅く、間を空けて） */
+[data-skin="gold"] .hw .card::after {
+  width: 25%;
+  opacity: 0.55;
+  animation-duration: 9s;
+}
+
+[data-skin="gold"] .hw .custom-grid > .card:nth-child(2)::after { animation-delay: 1.2s; }
+[data-skin="gold"] .hw .custom-grid > .card:nth-child(3)::after { animation-delay: 2.4s; }
+
+@keyframes gold-sweep {
+  0%, 60% { left: -60%; }
+  100%    { left: 130%; }
+}
+
+/* モジュール：金の板（上端に照り、縁は濃い金） */
+[data-skin="gold"] .hw .card {
+  position: relative;
+  overflow: hidden;
+  background: var(--gold-panel);
+  border: 1px solid var(--gold-edge);
+  border-radius: 6px;
+  box-shadow: inset 0 1px 0 var(--gold-hi), inset 0 -2px 6px rgba(90, 55, 0, 0.18), 0 6px 18px var(--hw-shadow);
+}
+
+[data-skin="gold"] .hw .custom-grid { gap: 12px; border: none; align-items: start; }
+[data-skin="gold"] .hw .custom-grid > .card { border: 1px solid var(--gold-edge); }
+[data-skin="gold"] .hw .mixer-panel,
+[data-skin="gold"] .hw .arranger-bottom { margin-top: 12px; }
+[data-skin="gold"] .hw .arranger-bottom { gap: 12px; align-items: start; }
+[data-skin="gold"] .hw .panel-divider { border-top: 1px solid var(--gold-edge); }
+
+/* ドロップダウン・ボタン：明るい金の箱 */
+[data-skin="gold"] .hw .select {
+  padding: 5px 24px 5px 9px;
+  color: var(--hw-text);
+  background-color: var(--hw-box);
+  border: 1px solid var(--gold-edge);
+  border-radius: 4px;
+  box-shadow: inset 0 1px 2px var(--hw-shadow);
+}
+
+[data-skin="gold"] .hw .select:hover { background-color: var(--hw-box-hover); }
+[data-skin="gold"] .hw .select:focus { border: 1px solid var(--gold-deep); padding-bottom: 5px; box-shadow: 0 0 8px var(--gold-glow); }
+
+/* ドロップダウンのリスト（カスタムモードの画面の中） */
+[data-skin="gold"] [data-screen="custom"] select::picker(select) {
+  color: var(--text);
+  background: var(--gold-panel);
+  border-color: var(--gold-edge);
+}
+
+[data-skin="gold"] .hw .btn,
+[data-skin="gold"] .hw .pill,
+[data-skin="gold"] .hw .stepper-btn,
+[data-skin="gold"] .mixer-power,
+[data-skin="gold"] .mixer-clip { border-radius: 4px; }
+
+[data-skin="gold"] .hw .btn:not(.btn-stop),
+[data-skin="gold"] .hw .stepper-btn {
+  color: var(--gold-ink);  /* 磨いた金の上はどちらの配色でも焦げ茶 */
+  background: var(--gold-metal);
+  border-color: var(--gold-edge);
+  box-shadow: inset 0 1px 0 var(--gold-hi), 0 2px 3px var(--hw-shadow);
+}
+
+[data-skin="gold"] .hw .btn:not(.btn-stop):hover,
+[data-skin="gold"] .hw .stepper-btn:hover { filter: brightness(1.08); }
+
+/* ON/OFF：OFF はくすんだ金、ON は磨いた金に光 */
+[data-skin="gold"] .hw .pill,
+[data-skin="gold"] .mixer-power {
+  color: var(--hw-faint);
+  background: var(--hw-box);
+  border-color: var(--gold-edge);
+}
+
+[data-skin="gold"] .hw .pill.is-on,
+[data-skin="gold"] .mixer-power[aria-pressed="true"] {
+  color: var(--gold-ink);
+  font-weight: 800;
+  background: var(--gold-metal);
+  box-shadow: 0 0 10px var(--gold-glow), inset 0 0 0 1px var(--gold-light);
+}
+
+[data-skin="gold"] .hw .toggle { background: var(--hw-box); box-shadow: inset 0 1px 2px var(--hw-shadow); }
+[data-skin="gold"] .hw .toggle.is-on { background: var(--gold-metal); box-shadow: 0 0 8px var(--gold-glow); }
+
+/* ノブ：磨いた金の面（円錐のグラデーションが回って光の向きが変わる）と、濃い金の縁・弧 */
+[data-skin="gold"] .hw .knob-cap {
+  background:
+    radial-gradient(circle at 50% 50%, transparent 52%, rgba(60, 35, 0, 0.3) 53%, transparent 56%),
+    conic-gradient(from 20deg, #a87a1f, #fff1c1, #c9952c, #7d5710, #f5d67a, #b5852a, #fff1c1, #8f6413, #a87a1f);
+  box-shadow: 0 0 0 1px var(--knob-edge), 0 0 0 3px var(--gold-deep), 0 4px 10px var(--hw-shadow);
+}
+
+[data-skin="gold"] .hw .knob-value {
+  stroke: var(--hw-green);
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 3px var(--gold-glow));
+}
+
+[data-skin="gold"] .hw .knob-track { stroke-linecap: round; }
+
+/* ミキサー：金の帯・金のつまみ・金のメーター */
+[data-skin="gold"] .mixer-ch { border-right-color: var(--gold-edge); }
+[data-skin="gold"] .mixer-master { background: var(--gold-panel); }
+[data-skin="gold"] .mixer-ch-head {
+  color: var(--hw-bar-text);
+  background: var(--gold-band);
+}
+
+[data-skin="gold"] .mixer-color { border-radius: 50%; box-shadow: 0 0 0 1px var(--gold-edge); }
+[data-skin="gold"] .mixer-value { color: var(--hw-text); background: var(--hw-box); }
+[data-skin="gold"] .mixer-ch .fader-fill {
+  background: linear-gradient(0deg, var(--gold-deep), var(--gold-light));
+  box-shadow: 0 0 6px var(--gold-glow);
+}
+
+[data-skin="gold"] .mixer-ch .fader-cap {
+  background: var(--gold-metal);
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px var(--knob-edge), 0 3px 6px var(--hw-shadow);
+}
+
+[data-skin="gold"] .mixer-ch .fader-cap::after { background: var(--knob-edge); }
+
+/* アレンジャー：濃い金の目盛り、明るい金のトラック、金の種類で塗り分けたブロック */
+[data-skin="gold"] .hw .arr-ruler { background: var(--gold-band); }
+[data-skin="gold"] .hw .arr-ruler-head b { color: var(--gold-light); }
+[data-skin="gold"] .hw .arr-ticks {
+  background: repeating-linear-gradient(to right, var(--gold-edge) 0 1px, transparent 1px calc(100% / var(--bars)));
+}
+
+[data-skin="gold"] .hw .arr-block {
+  color: var(--gold-ink);
+  border-radius: 4px;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.5), transparent 45%, rgba(90, 55, 0, 0.2));
+  box-shadow: inset 0 0 0 1px var(--gold-edge);
+}
+
+[data-skin="gold"] .arr-melody,    [data-skin="gold"] .mix-melody    { background-color: var(--au-yellow); }
+[data-skin="gold"] .arr-chord,     [data-skin="gold"] .mix-chord     { background-color: var(--au-rose); }
+[data-skin="gold"] .arr-drum,      [data-skin="gold"] .mix-drum      { background-color: var(--au-white); }
+[data-skin="gold"] .arr-bass,      [data-skin="gold"] .mix-bass      { background-color: var(--au-green); }
+[data-skin="gold"] .arr-pad,       [data-skin="gold"] .mix-pad       { background-color: var(--au-champagne); }
+[data-skin="gold"] .arr-arp,       [data-skin="gold"] .mix-arp       { background-color: var(--au-pink); }
+[data-skin="gold"] .arr-fx,        [data-skin="gold"] .mix-fx        { background-color: var(--au-red); }
+[data-skin="gold"] .arr-signature, [data-skin="gold"] .mix-signature { background-color: var(--au-antique); }
+[data-skin="gold"] .arr-counter,   [data-skin="gold"] .mix-counter   { background-color: var(--au-honey); }
+[data-skin="gold"] .arr-perc,      [data-skin="gold"] .mix-perc      { background-color: var(--au-pale); }
+
+[data-skin="gold"] .hw .arranger-mode { color: var(--hw-label); background: var(--hw-box); border-radius: 4px; }
+[data-skin="gold"] .hw .arranger-mode.is-edited { color: var(--gold-ink); background: var(--gold-metal); box-shadow: 0 0 8px var(--gold-glow); }
+
+/* ピアノロールの音符：金の延べ棒 */
+[data-skin="gold"] [data-screen="custom"] .pr-note {
+  background-image: linear-gradient(180deg, rgba(255, 245, 200, 0.55), transparent 50%, rgba(60, 35, 0, 0.25));
+  box-shadow: inset 0 0 0 1px rgba(60, 35, 0, 0.35);
+}
+
+/* ダークの選択中の切り替え（明るい金の地）は焦げ茶の文字、白鍵の主音の名前は濃い金 */
+[data-theme="dark"][data-skin="gold"] [data-screen="custom"] .pr-seg button.is-active { color: var(--gold-ink); }
+[data-theme="dark"][data-skin="gold"] [data-screen="custom"] .pr-key.is-tonic,
+[data-theme="dark"][data-skin="gold"] [data-screen="custom"] .pk-white.is-tonic .pk-label { color: var(--gold-deep); }
+
+/* 動きを減らす設定では光を走らせない */
+@media (prefers-reduced-motion: reduce) {
+  [data-skin="gold"] .hw .panel-title { animation: none; }
+  [data-skin="gold"] .hw-bar .btn-play::after,
+  [data-skin="gold"] .hw .card::after { display: none; }
+}
+
 /* ── デフォルトスキン（<html data-skin="default">） ──────────────
    メニュー・シンプルモード・ミュージックリストと同じ見た目（白いカード、角丸、枠線、カスタムモードの紫のアクセント）。
    トークンはアプリ共通のトークンを指すので、ライト／ダークの切り替えにそのまま追従する */

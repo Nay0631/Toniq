@@ -26,7 +26,7 @@ function loadThemeMode(): ThemeMode {
 
 // 旧名で保存されたスキン（plugin → flat、daw → studio）も読めるようにする
 const SKIN_ALIASES: Record<string, Skin> = {
-  default: "default", flat: "flat", studio: "studio", pop: "pop",
+  default: "default", flat: "flat", studio: "studio", pop: "pop", gold: "gold",
   plugin:  "flat",    daw:  "studio",
 };
 

@@ -17,7 +17,7 @@
       var skin = null;
       try { skin = localStorage.getItem("toniq.skin"); } catch (e) {}
       // 旧名（plugin / daw）は新しい名前に読み替える。未保存ならデフォルト
-      var skins = { "default": "default", flat: "flat", studio: "studio", pop: "pop", plugin: "flat", daw: "studio" };
+      var skins = { "default": "default", flat: "flat", studio: "studio", pop: "pop", gold: "gold", plugin: "flat", daw: "studio" };
       document.documentElement.dataset.skin = (skin && skins[skin]) || "default";
       // 用語のツールチップの ON/OFF（キーは src/ui/Glossary.ts と同じ。OFF なら下線を出さない）
       var tips = null;
@@ -861,6 +861,7 @@
               <button class="chip" role="radio" data-settings-skin="flat">フラット</button>
               <button class="chip" role="radio" data-settings-skin="studio">スタジオ</button>
               <button class="chip" role="radio" data-settings-skin="pop">ポップ</button>
+              <button class="chip" role="radio" data-settings-skin="gold">ゴールド</button>
             </div>
           </div>
 

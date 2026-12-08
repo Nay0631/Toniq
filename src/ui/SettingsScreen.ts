@@ -14,6 +14,7 @@ const SKIN_DESCRIPTIONS: Record<Skin, string> = {
   flat:    "シンセサイザーのプラグインのような、フラットなグレーの見た目です。",
   studio:  "音楽制作ソフト（DAW）のような、少し暗いスタジオ風の見た目です。",
   pop:     "パートごとに色分けした、にぎやかなグルーヴボックス風の見た目です。",
+  gold:    "面もボタンもすべてが輝く黄金でできた、きらびやかな見た目です。",
 };
 
 function setActive(attr: string, value: string): void {
