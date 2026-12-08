@@ -3,7 +3,8 @@
 #   - 2.機能設計 / 7.各種設計図（クラス図・ロバストネス図・シーケンス図）に、仕様書の 5.1 の機能が全部あるか
 #   - 3.画面設計 に、仕様書の 10.1 の画面が全部あるか
 #   - 4.データベース設計 に、仕様書の 12.1 のテーブルが全部あるか。行の名前が gantt_names.tsv の英名と違えば [要改名]
-#   - 7.各種設計図（ユースケース図・ユースケース記述）の行と、仕様書のシステム（5.1 のグループ）
+#   - 7.各種設計図（ユースケース図・ユースケース記述）に、仕様書のシステム（5.1 のグループ）が全部あるか。
+#     システムに当たらない行（「全体（楽曲生成システムToniq）」など）は [要削除]
 #   - 各節の担当者（C列）の数と、開始・終了（E列・F列）の組の数（行を足すときの割り振りに使う）
 #   - 「（xxxxx）」「（T_xxxx)」が残っている行、表記を直す名前（「西園」など）
 #   - 各節の行番号（「2-01.」など）が 01 からの連番か（欠番は作らない。消す行を除いて詰めた番号を出す。2026-11-20 決定）
@@ -127,12 +128,15 @@ def task_name(b):
     return m.group(1), name
 
 
-def renames_deletes(secs, names):
-    """仕様書と名前が違う行（gantt_names.tsv の別名で書いてある行）と、仕様書にない行（ID が「-」の行）"""
+def renames_deletes(secs, names, system_ids):
+    """仕様書と名前が違う行（gantt_names.tsv の別名で書いてある行）と、仕様書にない行（ID が「-」の行）。
+    ユースケース図・ユースケース記述の節は、仕様書のシステム（5.1 のグループ）に当たらない行（「全体（…）」など）も
+    仕様書にない行にする（ユースケース図は 6.1 のグループごとだけ作る。2026-11-16 決定・2026-12-08 照合を追加）"""
     renames, deletes = [], []
     for title, sec in secs.items():
         if not any(title.startswith(t) for t in FUNC_SECTIONS + NAME_ONLY_SECTIONS + SYSTEM_SECTIONS + [SCREEN_SECTION, DB_SECTION]):
             continue
+        is_system = any(title.startswith(t) for t in SYSTEM_SECTIONS)
         for x in sec["rows"]:
             if x["hidden"] or not x["B"]:
                 continue
@@ -141,6 +145,9 @@ def renames_deletes(secs, names):
                 n = m.group(1) if m else None
             else:
                 n = task_name(x["B"])[1]
+            if is_system and n and names.get(n, {}).get("id") not in system_ids:
+                deletes.append({"row": x["row"], "B": x["B"], "section": title})
+                continue
             if n not in names:
                 continue
             e = names[n]
@@ -223,7 +230,7 @@ def main():
     secs = sections(rows)
     funcs, systems, screens, tables = read_spec()
     names = read_names()
-    renames, deletes = renames_deletes(secs, names)
+    renames, deletes = renames_deletes(secs, names, {sid for sid, _ in systems})
     gone = {d["row"] for d in deletes}
     result = {"xlsx": os.path.relpath(path, DOC), "sections": {}, "wrong_names": {}, "placeholders": []}
     print(f"ガントチャート: {os.path.basename(path)}（シート {SHEET}）")
@@ -311,6 +318,14 @@ def main():
         vis, info = summary(title, sec)
         print(f"  仕様書のシステム {len(systems)} 個: " + "、".join(f"{a}_{b}" for a, b in systems))
         print(f"  ガントチャートの行 {len(vis)} 個: " + "、".join(x["B"] for x in vis))
+        have = {names[n]["id"] for n in (task_name(x["B"])[1] for x in vis if x["row"] not in gone) if n in names}
+        miss = [(sid, n) for sid, n in systems if sid not in have]
+        info["missing"] = [{"id": a, "name": b} for a, b in miss]
+        hidden = [x["row"] for x in sec["rows"] if x["hidden"]]
+        print("  [OK] 仕様書のシステムが全部あり、ほかのシステムの行はない" if not miss and not any(d["section"] == title for d in deletes)
+              else ("  [要追加] " + "、".join(f"{a}_{b}" for a, b in miss)
+                    + (f"\n  → 隠した雛形の行（{hidden[0]} 行〜）に書いて表示する" if hidden else "") if miss
+                    else "  [要削除] 仕様書のシステムにない行がある（下の [要削除]）"))
         result["sections"][title] = info
 
     result["renames"], result["deletes"] = renames, deletes
