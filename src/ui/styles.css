@@ -113,6 +113,7 @@
   --track-bg:      #e0e0e0;  /* アレンジャーのトラック */
   --track-grid:    #cdcdcd;
   --track-grid-loop: #a9a9a9;
+  --skin-surface:  #ececec;  /* ほかの画面（メニュー・シンプルモードなど）のカードの面。スキンごとに上書きする */
 
   --radius:        12px;
   --font: "Noto Sans JP", "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, sans-serif;
@@ -222,6 +223,7 @@
   --track-bg:      #262628;
   --track-grid:    #333336;
   --track-grid-loop: #4b4b4f;
+  --skin-surface:  #3c3c3f;
 }
 
 * { box-sizing: border-box; }
@@ -1942,118 +1944,48 @@ button.mixer-value {
 /* ブロック：平らな色の帯（パートの識別色はそのまま） */
 .hw .arr-block { border-radius: 2px; }
 
-/* ── スタジオスキン（<html data-skin="studio">。制作スタジオ／DAW 風） ──────────────
-   少し暗いグレーの面に、アンバーの選択色と水色の値の色。ブロックはクリップ風（色の付いた見出し＋暗い本体）。
-   ライトは中間の暗さ、ダークはさらに暗くする。トークンの意味はフラットと同じ（--hw-green は「値の色」） */
-:root[data-skin="studio"] {
-  --hw-bg:         #3c3f45;
-  --hw-bg-2:       #33363b;
-  --hw-line:       #24262a;
-  --hw-text:       #e7e9ec;
-  --hw-label:      #a4a9b1;
-  --hw-faint:      #737982;
-  --hw-box:        #2a2d32;
-  --hw-box-hover:  #4a4e56;
-  --hw-bar:        #1e2024;
-  --hw-bar-2:      #2b2e33;
-  --hw-bar-text:   #eef0f2;
-  --hw-bar-sub:    #8d939c;
-  --hw-sel:        #ffb238;
-  --hw-sel-text:   #1b1b1b;
-  --hw-green:      #5cb8ff;
-  --hw-orange:     #ffb238;
-  --hw-shadow:     rgba(0, 0, 0, 0.5);
-  --knob-face:     #5c6068;
-  --knob-face-2:   #3b3f46;
-  --knob-edge:     #1b1d20;
-  --knob-mark:     #f4f4f4;
-  --knob-arc-bg:   rgba(255, 255, 255, 0.1);
-  --slider-track:  #16171a;
-  --slider-cap:    #cdd0d5;
-  --slider-cap-2:  #8e929a;
-  --meter-low:     #4cd964;
-  --meter-mid:     #ffd23f;
-  --meter-high:    #ff5a4a;
-  --meter-off:     #1c1e22;
-  --track-bg:      #2c2f34;
-  --track-grid:    #373a40;
-  --track-grid-loop: #52565d;
-  --clip-body:     rgba(0, 0, 0, 0.45);  /* クリップの本体（パートの色に重ねる） */
-  --clip-line:     rgba(255, 255, 255, 0.08);
-  --clip-edge:     rgba(0, 0, 0, 0.35);
+/* ── スキンを全画面に当てる ──────────────
+   デフォルト以外のスキンでは、ほかの画面（メニュー・シンプルモード・ミュージックリスト・クイズ・設定・ピアノロール）が使う
+   アプリ共通のトークンをスキンのトークンに向ける。カードの面は --skin-surface（スキンごとに値を入れる）。
+   デフォルトスキンは逆に --hw-* をアプリ共通のトークンに向けているので、ここでは対象にしない（循環しないように）。
+   画面ごとの色（--simple / --custom / --list / --quiz）はそのまま残す（ゴールドは自分で上書きする）。
+   このあとに書くスキンの同じ強さの指定が勝つ */
+:root:not([data-skin="default"]) {
+  --bg:             var(--hw-bg);
+  --surface:        var(--skin-surface);
+  --surface-sunken: var(--hw-bg-2);
+  --border:         var(--hw-line);
+  --border-strong:  var(--hw-faint);
+  --hover:          var(--hw-box-hover);
+  --shadow:         var(--hw-shadow);
+  --btn-soft:       var(--hw-box);
+  --btn-soft-hover: var(--hw-box-hover);
+  --toggle-off:     var(--hw-box);
+  --text:           var(--hw-text);
+  --text-sub:       var(--hw-label);
+  --text-muted:     var(--hw-label);
+  --text-faint:     var(--hw-faint);
+  --arr-grid:       var(--track-grid);
+  --arr-grid-loop:  var(--track-grid-loop);
+  --grid-bar:       var(--track-grid-loop);
+  --grid-beat:      var(--track-grid);
+  --grid-16:        var(--track-grid);
+  --line-soft:      var(--track-grid);
+  --row-alt:        var(--hw-bg-2);
+  --row-out:        var(--hw-box);
+  --key-white:      var(--skin-surface);
+  --key-white-hover: var(--hw-box-hover);
+  --key-border:     var(--hw-line);
+  --key-label:      var(--hw-faint);
 }
 
-:root[data-theme="dark"][data-skin="studio"] {
-  --hw-bg:         #2a2c30;
-  --hw-bg-2:       #232529;
-  --hw-line:       #16171a;
-  --hw-box:        #1c1e21;
-  --hw-box-hover:  #3a3d43;
-  --hw-bar:        #131416;
-  --hw-bar-2:      #1d1e21;
-  --knob-face:     #4a4d54;
-  --knob-face-2:   #2b2d32;
-  --knob-edge:     #0e0f11;
-  --meter-off:     #151619;
-  --track-bg:      #1f2124;
-  --track-grid:    #2a2c30;
-  --track-grid-loop: #3e4147;
-  --clip-body:     rgba(0, 0, 0, 0.5);
+/* ヘッダー：スキンの帯の色 */
+:root:not([data-skin="default"]) .app-header {
+  background: var(--hw-bar);
+  border-bottom-color: var(--hw-bar);
 }
 
-/* モジュールの見出し：デバイスのタイトルバーのような帯 */
-[data-skin="studio"] .hw .panel-title {
-  margin: -14px -20px 14px;
-  padding: 8px 20px;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  color: var(--hw-text);
-  background: var(--hw-bg-2);
-  border-bottom: 1px solid var(--hw-line);
-}
-
-[data-skin="studio"] .hw .panel-divider + .panel-title { margin-top: -14px; }
-[data-skin="studio"] .hw .panel-divider { margin-bottom: 14px; }
-[data-skin="studio"] .hw .mixer-panel > .panel-title { margin: 0; }
-
-/* ドロップダウン：暗い箱 */
-[data-skin="studio"] .hw .select {
-  padding: 5px 24px 5px 9px;
-  background-color: var(--hw-box);
-  border: 1px solid var(--hw-line);
-  border-radius: 3px;
-}
-
-[data-skin="studio"] .hw .select:hover { border-color: var(--hw-faint); }
-[data-skin="studio"] .hw .select:focus { border: 1px solid var(--hw-orange); padding-bottom: 5px; }
-
-[data-skin="studio"] .hw .btn,
-[data-skin="studio"] .hw .pill,
-[data-skin="studio"] .hw .stepper-btn,
-[data-skin="studio"] .mixer-power,
-[data-skin="studio"] .mixer-clip { border-radius: 3px; }
-
-[data-skin="studio"] .hw .btn { background: var(--hw-bg-2); border-color: var(--hw-line); }
-[data-skin="studio"] .hw .btn:hover { background: var(--hw-box-hover); }
-
-/* アレンジャーのブロック：色の付いた見出しと、暗い本体（クリップ風） */
-[data-skin="studio"] .hw .arr-block {
-  align-items: flex-start;
-  padding-top: 1px;
-  font-size: 11px;
-  border-radius: 3px;
-  background-image:
-    linear-gradient(180deg, transparent 0 16px, var(--clip-body) 16px),
-    repeating-linear-gradient(90deg, transparent 0 11px, var(--clip-line) 11px 12px);
-  box-shadow: inset 0 0 0 1px var(--clip-edge);
-}
-
-/* クリップの見出しの帯（16px）に収める */
-[data-skin="studio"] .hw .arr-block-select { height: 15px; }
-
-[data-skin="studio"] .hw .arr-del { width: 14px; height: 14px; margin-right: 4px; font-size: 10px; }
-
+:root:not([data-skin="default"]) .app-title { color: var(--hw-bar-text); }
 
 /* ── ポップスキン（<html data-skin="pop">） ──────────────
    クリーム色の地に角の丸いモジュールを並べる、色分けしたグルーヴボックス風。
@@ -2092,6 +2024,7 @@ button.mixer-value {
   --track-bg:      #f8f6f1;
   --track-grid:    #ebe6dc;
   --track-grid-loop: #d3cbbb;
+  --skin-surface:  var(--pop-card);  /* ほかの画面のカード */
   --pop-card:      #f8f6f1;  /* モジュールの面 */
   --pop-press:     rgba(0, 0, 0, 0.14);  /* 色付きの部品の下の影（押せる厚み） */
   /* モジュール・パートの色（白い文字を乗せられる濃さ） */
@@ -2130,6 +2063,7 @@ button.mixer-value {
   --track-bg:      #1b1b1e;
   --track-grid:    #26262a;
   --track-grid-loop: #3b3b40;
+  --skin-surface:  var(--pop-card);
   --pop-card:      #202024;
   --pop-press:     rgba(0, 0, 0, 0.45);
   --pop-orange:    #ff7a3d;
@@ -2307,7 +2241,7 @@ button.mixer-value {
    ライトは明るい純金、ダークは深いアンティークゴールド。文字は金の上で読めるよう焦げ茶（ダークはクリーム色）。
    帯（情報バー・タブ・目盛り）は一段濃い金、選択中・ON はいちばん明るく磨いた金に光（glow）を付ける。
    アレンジャーのブロック・ミキサーのパートの色は、金の種類（イエロー・ローズ・ホワイト・グリーンゴールドなど）で塗り分ける。
-   カスタムモードの画面ではアプリ共通のトークン（--surface / --text など）も金に向け、ピアノロール・パンくず・背景も金にする。
+   アプリ共通のトークン（--surface / --text など）も金に向け、すべての画面・ピアノロール・パンくず・背景も金にする。
    金の色は --gold-*、金属の面のグラデーションは --gold-metal（磨いた金）・--gold-panel（面）・--gold-band（帯） */
 :root[data-skin="gold"] {
   --hw-bg:         #ecc962;
@@ -2342,6 +2276,7 @@ button.mixer-value {
   --track-bg:      #f4dc92;
   --track-grid:    rgba(110, 75, 10, 0.16);
   --track-grid-loop: rgba(110, 75, 10, 0.38);
+  --skin-surface:  #fbe9a8;
   --gold-light:    #fff1c1;
   --gold:          #e2b33f;
   --gold-deep:     #9a6b14;
@@ -2397,8 +2332,8 @@ button.mixer-value {
   --gold-page:     linear-gradient(160deg, #3d2b07 0%, #6a4b12 40%, #4a3409 70%, #2c1f04 100%);
 }
 
-/* カスタムモードの画面を開いている間は、アプリ共通のトークンも金に向ける（ヘッダー・パンくず・ピアノロール・ダイアログなど） */
-:root[data-skin="gold"]:has([data-screen="custom"]:not([hidden])) {
+/* アプリ共通のトークンも金に向ける（すべての画面・ヘッダー・パンくず・ピアノロール・ダイアログ） */
+:root[data-skin="gold"] {
   --bg:             #f6df98;
   --surface:        #fbebb5;
   --surface-sunken: #f4dc92;
@@ -2442,7 +2377,7 @@ button.mixer-value {
   --key-label-black: #f3dc9c;
 }
 
-:root[data-theme="dark"][data-skin="gold"]:has([data-screen="custom"]:not([hidden])) {
+:root[data-theme="dark"][data-skin="gold"] {
   --bg:             #4a3409;
   --surface:        #6a4b12;
   --surface-sunken: #5c4211;
@@ -2482,34 +2417,29 @@ button.mixer-value {
   --key-label-strong: #3a2606;
 }
 
-/* 画面の地：カスタムモードを開いている間は、ページ全体を金の地にする */
-:root[data-skin="gold"]:has([data-screen="custom"]:not([hidden])) body {
+/* 画面の地：ページ全体を金の地にする */
+:root[data-skin="gold"] body {
   background: var(--gold-page) fixed;
 }
 
-[data-skin="gold"] [data-screen="custom"] .card {
-  background: var(--gold-panel);
-  border-color: var(--gold-edge);
-}
-
 /* ヘッダー・パンくず：濃い金の帯と金の板 */
-:root[data-skin="gold"]:has([data-screen="custom"]:not([hidden])) .app-header {
+:root[data-skin="gold"] .app-header {
   background: var(--gold-band);
   border-bottom-color: var(--gold-edge);
 }
 
-:root[data-skin="gold"]:has([data-screen="custom"]:not([hidden])) .app-title {
+:root[data-skin="gold"] .app-title {
   color: var(--gold-light);
   text-shadow: 0 1px 0 rgba(60, 35, 0, 0.6), 0 0 10px var(--gold-glow);
 }
 
-:root[data-skin="gold"]:has([data-screen="custom"]:not([hidden])) .breadcrumb {
+:root[data-skin="gold"] .breadcrumb {
   background: var(--gold-panel);
   border-bottom-color: var(--gold-edge);
 }
 
 /* パンくずの「メニューに戻る」：金の板 */
-:root[data-skin="gold"]:has([data-screen="custom"]:not([hidden])) .breadcrumb-home .breadcrumb-link {
+:root[data-skin="gold"] .breadcrumb-home .breadcrumb-link {
   background: var(--gold-metal);
   border-color: var(--gold-edge);
   color: var(--gold-ink);
@@ -2643,8 +2573,8 @@ button.mixer-value {
 [data-skin="gold"] .hw .select:hover { background-color: var(--hw-box-hover); }
 [data-skin="gold"] .hw .select:focus { border: 1px solid var(--gold-deep); padding-bottom: 5px; box-shadow: 0 0 8px var(--gold-glow); }
 
-/* ドロップダウンのリスト（カスタムモードの画面の中） */
-[data-skin="gold"] [data-screen="custom"] select::picker(select) {
+/* ドロップダウンのリスト（すべての画面） */
+[data-skin="gold"] select::picker(select) {
   color: var(--text);
   background: var(--gold-panel);
   border-color: var(--gold-edge);
@@ -2754,21 +2684,302 @@ button.mixer-value {
 [data-skin="gold"] .hw .arranger-mode.is-edited { color: var(--gold-ink); background: var(--gold-metal); box-shadow: 0 0 8px var(--gold-glow); }
 
 /* ピアノロールの音符：金の延べ棒 */
-[data-skin="gold"] [data-screen="custom"] .pr-note {
+[data-skin="gold"] .pr-note {
   background-image: linear-gradient(180deg, rgba(255, 245, 200, 0.55), transparent 50%, rgba(60, 35, 0, 0.25));
   box-shadow: inset 0 0 0 1px rgba(60, 35, 0, 0.35);
 }
 
 /* ダークの選択中の切り替え（明るい金の地）は焦げ茶の文字、白鍵の主音の名前は濃い金 */
-[data-theme="dark"][data-skin="gold"] [data-screen="custom"] .pr-seg button.is-active { color: var(--gold-ink); }
-[data-theme="dark"][data-skin="gold"] [data-screen="custom"] .pr-key.is-tonic,
-[data-theme="dark"][data-skin="gold"] [data-screen="custom"] .pk-white.is-tonic .pk-label { color: var(--gold-deep); }
+[data-theme="dark"][data-skin="gold"] .pr-seg button.is-active { color: var(--gold-ink); }
+[data-theme="dark"][data-skin="gold"] .pr-key.is-tonic,
+[data-theme="dark"][data-skin="gold"] .pk-white.is-tonic .pk-label { color: var(--gold-deep); }
+
+/* ── ほかの画面の輝き（メニュー・シンプルモード・ミュージックリスト・クイズ・設定など） ──
+   カードは金の板に光の筋が時間差で横切り、ボタン・選んだチップは磨いた金で光る。主なボタンには速い光の筋。
+   見出しは文字に光が通る。
+   光の筋は背景の1枚目（細い明るい帯）の位置を動かして描く（::after と overflow: hidden を使わないので、中のメニューが切れない）。
+   カスタムモードの部品（.hw）は上で別に塗っているので除く */
+[data-skin="gold"] :is(.card, .menu-card, .ml-view, .method-card):not(.hw *, .hw) {
+  background:
+    linear-gradient(100deg, transparent 0%, var(--gold-sheen) 50%, transparent 100%) no-repeat,
+    var(--gold-panel);
+  background-size: 22% 100%, 100% 100%;
+  background-position: -100% 0, 0 0;
+  border-color: var(--gold-edge);
+  box-shadow: inset 0 1px 0 var(--gold-hi), 0 0 0 1px var(--gold-edge), 0 6px 22px var(--gold-glow);
+  animation: gold-card-sweep 8s ease-in-out infinite;
+}
+
+[data-skin="gold"] :is(.card, .menu-card, .ml-view, .method-card):not(.hw *, .hw):nth-child(2n) { animation-delay: 1.6s; }
+[data-skin="gold"] :is(.card, .menu-card, .ml-view, .method-card):not(.hw *, .hw):nth-child(3n) { animation-delay: 3.2s; }
+[data-skin="gold"] :is(.card, .menu-card, .ml-view, .method-card):not(.hw *, .hw):nth-child(5n) { animation-delay: 4.8s; }
+
+@keyframes gold-card-sweep {
+  0%, 55% { background-position: -100% 0, 0 0; }
+  100%    { background-position: 200% 0, 0 0; }
+}
+
+/* メニューのカード：乗せると浮いて強く光る */
+[data-skin="gold"] .menu-card { transition: transform 0.25s, box-shadow 0.25s; }
+[data-skin="gold"] .menu-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--gold-light);
+  box-shadow: inset 0 1px 0 var(--gold-hi), 0 0 0 1px var(--gold-light), 0 0 34px var(--gold-glow), 0 10px 24px var(--hw-shadow);
+}
+
+/* メニューのアイコン：磨いた金のメダル */
+:root[data-skin="gold"] .menu-card .menu-icon {
+  color: var(--gold-ink);
+  background: var(--gold-metal);
+  box-shadow: inset 0 0 0 2px var(--gold-light), 0 0 0 1px var(--gold-deep), 0 0 22px var(--gold-glow);
+}
+
+:root[data-skin="gold"] .menu-card .menu-icon svg { filter: drop-shadow(0 1px 0 var(--gold-hi)); }
+
+/* 見出し：文字に光が通る（カスタムモードの見出しと同じ動き） */
+[data-skin="gold"] :is(.menu-card-title, .ml-view-title, .breadcrumb-current, .panel-title:not(.hw *)) {
+  color: var(--text);
+  background-image: linear-gradient(100deg, var(--text) 0%, var(--text) 38%, var(--gold-light) 50%, var(--text) 62%, var(--text) 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: gold-text-sheen 5s ease-in-out infinite;
+}
+
+/* アプリの名前：金の帯の上で光る文字 */
+:root[data-skin="gold"] .app-title {
+  background-image: linear-gradient(100deg, var(--gold-light) 0%, var(--gold-light) 38%, #ffffff 50%, var(--gold-light) 62%, var(--gold-light) 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+  filter: drop-shadow(0 1px 0 rgba(60, 35, 0, 0.6)) drop-shadow(0 0 6px var(--gold-glow));
+  animation: gold-text-sheen 4s ease-in-out infinite;
+}
+
+/* ボタン：磨いた金。主なボタン（生成する・再生・保存など）には速い光の筋 */
+[data-skin="gold"] .btn:not(.hw *, .hw-bar *, .btn-stop, .btn-danger) {
+  color: var(--gold-ink);
+  background:
+    linear-gradient(100deg, transparent 0%, var(--gold-sheen) 50%, transparent 100%) no-repeat,
+    var(--gold-metal);
+  background-size: 35% 100%, 100% 100%;
+  background-position: -100% 0, 0 0;
+  border-color: var(--gold-deep);
+  box-shadow: inset 0 1px 0 var(--gold-hi), 0 0 12px var(--gold-glow);
+}
+
+[data-skin="gold"] .btn:not(.hw *, .hw-bar *, .btn-stop, .btn-danger):hover { filter: brightness(1.1); box-shadow: inset 0 1px 0 var(--gold-hi), 0 0 22px var(--gold-glow); }
+[data-skin="gold"] :is(.btn-large, .btn-play, .btn-save, .btn-custom):not(.hw *, .hw-bar *) {
+  font-weight: 800;
+  box-shadow: inset 0 1px 0 var(--gold-hi), 0 0 0 1px var(--gold-light), 0 0 24px var(--gold-glow);
+  animation: gold-btn-sweep 3s ease-in-out infinite;
+}
+
+@keyframes gold-btn-sweep {
+  0%, 45% { background-position: -100% 0, 0 0; }
+  100%    { background-position: 200% 0, 0 0; }
+}
+
+/* 選んだチップ・カード：磨いた金に光（ふだんのチップはシャンパンゴールド） */
+[data-skin="gold"] .chip:not(.hw *) { background: var(--hw-box); border-color: var(--gold-edge); }
+:root[data-skin="gold"] :is(.chip.is-active, .ml-view.is-active, .method-card.is-active):not(.hw *) {
+  color: var(--gold-ink);
+  background: var(--gold-metal);
+  border-color: var(--gold-light);
+  box-shadow: inset 0 1px 0 var(--gold-hi), 0 0 16px var(--gold-glow);
+}
+
+:root[data-skin="gold"] :is(.ml-view.is-active, .method-card.is-active) :is(.ml-view-title, .method-title, .method-desc, .ml-view-desc) {
+  color: var(--gold-ink);
+  -webkit-text-fill-color: currentColor;
+  background: none;
+}
 
 /* 動きを減らす設定では光を走らせない */
 @media (prefers-reduced-motion: reduce) {
-  [data-skin="gold"] .hw .panel-title { animation: none; }
+  [data-skin="gold"] .hw .panel-title,
+  [data-skin="gold"] :is(.card, .menu-card, .ml-view, .method-card, .btn, .menu-card-title, .ml-view-title, .breadcrumb-current, .panel-title, .app-title) { animation: none; }
   [data-skin="gold"] .hw-bar .btn-play::after,
   [data-skin="gold"] .hw .card::after { display: none; }
+  [data-skin="gold"] .menu-card:hover { transform: none; }
+}
+
+/* ── 植物スキン（<html data-skin="plant">） ──────────────
+   若葉色のやわらかい画面。画面の左右の端につる（SkinDecor.ts の .skin-plant）があり、曲を再生した時間だけ伸びて葉が茂り、花が咲く。
+   つるはパネルの後ろ（z-index: -1）に描くので、画面の余白に見える。葉・花は伸びた所まで来たら開く（.is-open） */
+:root[data-skin="plant"] {
+  --hw-bg:         #fbfcf6;
+  --hw-bg-2:       #eef2e2;
+  --hw-line:       #d9e0c8;
+  --hw-text:       #2c3a22;
+  --hw-label:      #5d6f45;
+  --hw-faint:      #8f9c7c;
+  --hw-box:        #f6f8ee;
+  --hw-box-hover:  #eaf0dc;
+  --hw-bar:        #33452a;
+  --hw-bar-2:      #415734;
+  --hw-bar-text:   #f4f7ec;
+  --hw-bar-sub:    #bccaa6;
+  --hw-sel:        #5f9e3a;
+  --hw-sel-text:   #ffffff;
+  --hw-green:      #5f9e3a;
+  --hw-orange:     #e07a3c;
+  --hw-shadow:     rgba(50, 70, 30, 0.15);
+  --knob-face:     #fbfcf6;
+  --knob-face-2:   #e3e8d4;
+  --knob-edge:     #c3ccae;
+  --knob-mark:     #33452a;
+  --knob-arc-bg:   rgba(51, 69, 42, 0.14);
+  --slider-track:  #cdd6b8;
+  --slider-cap:    #fbfcf6;
+  --slider-cap-2:  #e3e8d4;
+  --meter-low:     #5f9e3a;
+  --meter-mid:     #e8b93b;
+  --meter-high:    #d9573c;
+  --meter-off:     #e4e9d6;
+  --track-bg:      #f9fbf3;
+  --track-grid:    #e9eedd;
+  --track-grid-loop: #d3dbbf;
+  --skin-surface:  #ffffff;  /* ほかの画面のカード */
+  --vine:          #6b8f3a;
+  --leaf:          #79b648;
+  --leaf-2:        #559a33;
+  --vein:          rgba(255, 255, 255, 0.4);
+  --flower-a:      #f48fb1;
+  --flower-b:      #ffb74d;
+  --flower-c:      #b39ddb;
+  --flower-center: #ffd54f;
+}
+
+:root[data-theme="dark"][data-skin="plant"] {
+  --hw-bg:         #1f2a19;
+  --hw-bg-2:       #192214;
+  --hw-line:       #33412a;
+  --hw-text:       #eef3e4;
+  --hw-label:      #b6c79c;
+  --hw-faint:      #7f8e6a;
+  --hw-box:        #151d11;
+  --hw-box-hover:  #2b3823;
+  --hw-bar:        #11180d;
+  --hw-bar-2:      #1c2716;
+  --hw-bar-text:   #eef3e4;
+  --hw-bar-sub:    #98aa7f;
+  --hw-sel:        #8cc95e;
+  --hw-sel-text:   #11180d;
+  --hw-green:      #8cc95e;
+  --hw-orange:     #f0965a;
+  --hw-shadow:     rgba(0, 0, 0, 0.5);
+  --knob-face:     #eef3e4;
+  --knob-face-2:   #b8c4a3;
+  --knob-edge:     #0c1109;
+  --knob-mark:     #24331a;
+  --knob-arc-bg:   rgba(255, 255, 255, 0.1);
+  --slider-track:  #0c1109;
+  --meter-off:     #2b3823;
+  --track-bg:      #192214;
+  --track-grid:    #232e1d;
+  --track-grid-loop: #3a4a30;
+  --skin-surface:  #26331f;
+  --vine:          #7fa64a;
+  --leaf:          #8cc95e;
+  --leaf-2:        #67a83f;
+  --vein:          rgba(255, 255, 255, 0.25);
+}
+
+[data-skin="plant"] .hw .card { border-radius: 14px; box-shadow: 0 2px 8px var(--hw-shadow); }
+[data-skin="plant"] .hw .custom-grid { gap: 12px; border: none; align-items: start; }
+[data-skin="plant"] .hw .mixer-panel,
+[data-skin="plant"] .hw .arranger-bottom { margin-top: 12px; }
+[data-skin="plant"] .hw .arranger-bottom { gap: 12px; align-items: start; }
+[data-skin="plant"] .hw .select { border: 1px solid var(--hw-line); border-radius: 999px; padding: 5px 26px 5px 12px; background-color: var(--hw-box); }
+[data-skin="plant"] .hw .select:focus { border: 1px solid var(--hw-sel); padding-bottom: 5px; }
+[data-skin="plant"] .hw .btn,
+[data-skin="plant"] .hw .pill,
+[data-skin="plant"] .hw .stepper-btn,
+[data-skin="plant"] .hw-bar .btn,
+[data-skin="plant"] .hw-tabs button,
+[data-skin="plant"] .mixer-power { border-radius: 999px; }
+[data-skin="plant"] .hw .btn { background: var(--hw-box); border-color: var(--hw-line); }
+[data-skin="plant"] .hw .arr-block { border-radius: 10px; }
+
+/* 見出し：双葉 */
+[data-skin="plant"] .hw .panel-title svg { display: none; }
+[data-skin="plant"] .hw .panel-title::before {
+  content: "";
+  flex: none;
+  width: 16px;
+  height: 12px;
+  background:
+    radial-gradient(ellipse 45% 38% at 28% 45%, var(--leaf) 0 96%, transparent 100%),
+    radial-gradient(ellipse 45% 38% at 72% 45%, var(--leaf-2) 0 96%, transparent 100%),
+    linear-gradient(var(--vine), var(--vine)) 50% 100% / 2px 55% no-repeat;
+}
+
+/* つる（SkinDecor.ts の buildPlant） */
+.skin-plant { display: none; }
+
+[data-skin="plant"] .skin-plant {
+  position: fixed;
+  inset: 0;
+  z-index: -1;  /* パネルの後ろ（画面の余白に見える） */
+  display: block;
+  pointer-events: none;
+}
+
+.plant-vine {
+  position: absolute;
+  bottom: 0;
+  height: 100vh;
+  width: auto;
+  overflow: visible;
+}
+
+.plant-left  { left: 0; }
+.plant-right { right: 0; transform: scaleX(-1); }
+
+.plant-stem {
+  fill: none;
+  stroke: var(--vine);
+  stroke-width: 5;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 1.2s linear;
+}
+
+/* 葉・花：伸びた所まで来たら、ばねのように開く。開くのは .plant-grow、揺れ・回転はその中（SVG の要素には scale プロパティが効かないので、入れ物を分けて transform で） */
+.plant-grow {
+  transform: scale(0);
+  transition: transform 1.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.is-open > .plant-grow { transform: scale(1); }
+
+.plant-sway { animation: plant-sway 4.5s ease-in-out var(--d, 0s) infinite alternate; }
+.plant-leaf path { fill: var(--leaf); }
+.plant-leaf:nth-child(2n) path { fill: var(--leaf-2); }
+.plant-leaf .plant-vein { fill: none; stroke: var(--vein); stroke-width: 1.2; }
+
+.plant-bloom { animation: plant-turn 14s linear infinite; }
+.plant-flower circle { fill: var(--flower-a); }
+.plant-flower-1 circle { fill: var(--flower-b); }
+.plant-flower-2 circle { fill: var(--flower-c); }
+.plant-flower .plant-flower-center { fill: var(--flower-center); }
+
+@keyframes plant-sway {
+  from { transform: rotate(-7deg); }
+  to   { transform: rotate(7deg); }
+}
+
+@keyframes plant-turn {
+  to { transform: rotate(360deg); }
+}
+
+/* 動きを減らす設定では、つるの揺れ・花の回転を止める */
+@media (prefers-reduced-motion: reduce) {
+  .plant-sway,
+  .plant-bloom { animation: none; }
 }
 
 /* ── デフォルトスキン（<html data-skin="default">） ──────────────
@@ -4413,9 +4624,6 @@ span[data-tip],
 @media (prefers-reduced-motion: reduce) {
   .form-row.is-flash { animation: none; box-shadow: 0 0 0 2px var(--hw-orange); }
 }
-
-/* スタジオスキンの見出しの帯は、畳んだ中では上に詰めない */
-[data-skin="studio"] .hw .panel-more-body > .panel-title:first-child { margin-top: 0; }
 
 /* grow の欄は見出しそのものが開閉のつまみ（上の線は付けない） */
 .grow-more { margin-top: 0; }

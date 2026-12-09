@@ -5,16 +5,16 @@ import { setTooltips } from "./Glossary";
 import { setNoteNames, setLoopPlayback, setDrumSource } from "./Preferences";
 import { onRender, render as renderAll } from "./Router";
 
-// 設定画面：配色・カスタムモードのスキン・音名の表記・ループ再生・ドラムの音源・用語のツールチップ。
+// 設定画面：配色・スキン・音名の表記・ループ再生・ドラムの音源・用語のツールチップ。
 // 値は AppState に置き、保存は Theme.ts（配色・スキン）／Preferences.ts（音名・ループ・ドラムの音源）／
 // Glossary.ts（ツールチップ）が localStorage に行う（曲には保存しない）
 
 const SKIN_DESCRIPTIONS: Record<Skin, string> = {
-  default: "ほかの画面と同じ、すっきりした見た目です。",
+  default: "標準の、すっきりした見た目です。",
   flat:    "シンセサイザーのプラグインのような、フラットなグレーの見た目です。",
-  studio:  "音楽制作ソフト（DAW）のような、少し暗いスタジオ風の見た目です。",
   pop:     "パートごとに色分けした、にぎやかなグルーヴボックス風の見た目です。",
   gold:    "面もボタンもすべてが輝く黄金でできた、きらびやかな見た目です。",
+  plant:   "曲を再生した時間だけ、画面の端のつるが伸びて葉が茂り、花が咲きます（育ち具合はこの端末に残ります）。",
 };
 
 function setActive(attr: string, value: string): void {
@@ -51,7 +51,7 @@ function onClick(attr: string, fn: (value: string) => void): void {
 
 export function initSettingsScreen(): void {
   onRender(render);
-  // ヘッダーのボタン・OS の配色の変化・カスタムモードのスキン切り替えも表示にそろえる
+  // ヘッダーのボタン・OS の配色の変化・スキンの切り替えも表示にそろえる
   onAppearanceChange(render);
 
   onClick("data-theme-mode",    v => setThemeMode(v as ThemeMode));

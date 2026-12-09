@@ -51,8 +51,8 @@ export type Theme = "light" | "dark";
 // 配色の選び方（system = OS の設定に合わせる）
 export type ThemeMode = Theme | "system";
 
-// カスタムモードの画面のスキン（default = ほかの画面と同じ見た目、flat = フラットなプラグイン風、studio = 少し暗い制作スタジオ（DAW）風、pop = 色分けしたポップなグルーヴボックス風、gold = 面もボタンもすべて輝く黄金）
-export type Skin = "default" | "flat" | "studio" | "pop" | "gold";
+// アプリ全体のスキン（default = 標準の見た目、flat = フラットなプラグイン風、pop = 色分けしたポップなグルーヴボックス風、gold = 面もボタンもすべて輝く黄金、plant = 再生した時間だけ画面の端のつるが育つ）。カスタムモードの部品（.hw）は形も変わる
+export type Skin = "default" | "flat" | "pop" | "gold" | "plant";
 
 // アレンジャーのブロック（小節は 0 始まり）
 export interface ArrangeBlock {

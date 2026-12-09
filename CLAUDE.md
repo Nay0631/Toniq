@@ -81,12 +81,13 @@ src/ui/
   HistoryControls.ts      元に戻す／やり直すのボタン（両モードの情報バー）とショートカット（Ctrl+Z / Ctrl+Shift+Z・Ctrl+Y）、戻したあとの再生への反映
   Glossary.ts             用語のツールチップ（data-term を付けた要素に初心者向けの短い説明を出す。説明は TERMS。曲ごとに変わる説明は data-tip / data-tip-title で直接渡す）
   RatingScreen.ts         メロディの評価（開発用。設定画面の「開発用」から開く。一括計測と同じシードの曲を聴いて 1〜5 の点数・タグ・メモを付け、条件（変更前／変更後など）ごとの平均と同じ曲どうしの差を出す。聴いている間だけ曲の内容を差し替え、離れたら戻す）
-  SettingsScreen.ts       設定画面（配色・カスタムモードのスキン・音名の表記・ループ再生・ドラムの音源・用語のツールチップの ON/OFF）
+  SettingsScreen.ts       設定画面（配色・スキン・音名の表記・ループ再生・ドラムの音源・用語のツールチップの ON/OFF）
   GrowPanel.ts            grow（テスト中）の音作りの暫定パネル（カスタムモードの設定タブの下 #c-grow。対象のパート、カテゴリごとのチップで並べたプリセットの一覧（押すと選んで1音鳴らす。←→ で前後へ送る）、コアの表から作るモジュールごとのつまみ。設定タブ・アレンジャータブでのキーボードの試し弾き）
   TypingKeys.ts           タイピングピアノのキーの割り当て（TYPING_KEYMAP。ピアノロールの鍵盤入力と grow の試し弾きで共通）
   CustomMore.ts           カスタムモードの設定タブの「もっと調整」（標準のままでも鳴る項目を畳む欄。変更の数・変えた項目の印・欄ごとに標準に戻す・開閉の保存）
   Preferences.ts          端末ごとの設定（音名の表記 toniq.noteNames・ループ再生 toniq.loop・ドラムの音源 toniq.drumSource・テスト中の機能 toniq.test.*）の保存・読み込み
-  Theme.ts                ライト／ダーク／OS に合わせるの切り替え（設定画面、<html data-theme>、localStorage の toniq.theme）と、カスタムモードのスキン（デフォルト／フラット／スタジオ／ポップ／ゴールド。設定画面で選ぶ。<html data-skin>、toniq.skin）
+  Theme.ts                ライト／ダーク／OS に合わせるの切り替え（設定画面、<html data-theme>、localStorage の toniq.theme）と、アプリ全体のスキン（デフォルト／フラット／ポップ／ゴールド／植物。設定画面で選ぶ。<html data-skin>、toniq.skin）
+  SkinDecor.ts            スキンの飾り（植物 = 再生した時間だけ育つ、すべての画面の端のつる（toniq.plantGrowth）。syncSkinDecor は Theme.ts がスキンを当てるたびに呼ぶ）
   styles.css              デザイントークン（ライト＋ダーク）と共通スタイル
 src/quiz/               音楽クイズ
   QuizModes.ts            カテゴリの並び（QUIZ_CATEGORIES）。画面が使う型・音名もここから再エクスポートする
@@ -237,14 +238,14 @@ src/engine/
 - `AppState.songId` は今の曲がリストのどの曲か（`null` = 未保存）。リストから開いた・保存した曲は「上書き保存」になり、シンプルモードで生成し直すと `null` に戻って新しい曲として保存される。リストで再生・開くと、その曲を今の曲として読み込む（保存していない変更があれば確認する。変更の判定は `hasUnsavedChanges`（`SongLibrary.ts`）で、保存・読み込み・新規作成・起動のときの内容と比べる。ウィンドウを閉じるときも `beforeunload`＋Electron の `will-prevent-unload` で確かめる。docs/ui.md）。 ミュージックリストの曲の行には「編集」ボタン（`data-action="open"`。曲のモードで開く）を出す（以前は ⋮ メニューの中にあって気づきにくかったため。曲名のダブルクリックでも開く）。⋮ メニューは名前の変更・WAV / MP3 / MIDI で書き出す（その曲を今の曲として読み込んでから書き出す）・削除。
 - 両モードの情報バーの「＋ 新規作成」は、実行する前にいつもダイアログ（`askChoice`）で今の曲の編集内容が消えることを知らせ（保存していない変更があれば「保存してから新規作成」も選べる。`MusicListScreen.ts` の `confirmNewSong`）、そのあと再生を止めて `newSong()`（`SongLibrary.ts`）で曲の内容（`SONG_FIELDS`）を `defaultState` に戻し、`songId` を `null` にする。モードはそのまま、シンプルモードは設定画面（`generated: false`）に戻る。パターンは起動時と同じく初期のジャンル・雰囲気で決め直す（メロディは空にする）。
 - 配色は選び方を `AppState.themeMode`（`light` / `dark` / `system` = OS に合わせる）、実際の配色を `AppState.theme` に置き、`Theme.ts` が `<html data-theme>` に反映して localStorage の `toniq.theme` に保存する（未保存か `system` なら OS の設定に合わせ、OS の配色が変わったら追従する。配色は設定画面だけで選ぶ（ヘッダーの切り替えボタンは廃止した）。曲の内容ではないので `SONG_FIELDS` には入れない）。`index.html` の `<head>` でも同じキーを読んで描画前に `data-theme` を付ける。
-- カスタムモードのスキン（`AppState.skin`。UI 表示名は デフォルト／フラット／スタジオ／ポップ／ゴールド）：
-  - `"default"` = メニュー・シンプルモード・ミュージックリストと同じ見た目（初期値）、`"flat"` = フラットなプラグイン風、`"studio"` = 少し暗い制作スタジオ（DAW）風、`"pop"` = クリーム色の地に色分けしたグルーヴボックス風、`"gold"` = 面・帯・ボタン・ブロックまですべて輝く黄金（ライト = 明るい純金、ダーク = アンティークゴールド。金の色 `--gold-*`・グラデーション `--gold-metal` など・パートの色は金の種類 `--au-*`。カスタムモードの画面を開いている間は `:has()` でアプリ共通のトークンも金にし、ヘッダー・パンくず・ピアノロールも金。見出し・再生ボタン・モジュールに光が走り、`prefers-reduced-motion` では止める。docs/ui.md）。
-  - 選ぶのは設定画面だけ（カスタムモードの情報バーの切り替えボタンは廃止した）。`Theme.ts` が `<html data-skin>` に反映し、localStorage の `toniq.skin` に保存する（`SONG_FIELDS` には入れない。`<head>` でも描画前に付ける）。旧名の `plugin` / `daw` は `flat` / `studio` として読む。
+- スキン（`AppState.skin`。UI 表示名は デフォルト／フラット／ポップ／ゴールド／植物）はアプリ全体（すべての画面）に当たる（カスタムモードの部品は形も変わる）：
+  - `"default"` = 標準の見た目（初期値）、`"flat"` = フラットなプラグイン風、`"pop"` = クリーム色の地に色分けしたグルーヴボックス風、`"gold"` = 面・帯・ボタン・ブロックまですべて輝く黄金（ライト = 明るい純金、ダーク = アンティークゴールド。金の色 `--gold-*`・グラデーション `--gold-metal` など・パートの色は金の種類 `--au-*`。見出し・ボタン・カードに光が走る。すべての画面で輝かせ、`prefers-reduced-motion` では止める）、`"plant"` = 曲を再生した時間だけ画面の端のつるが伸び、葉が茂って花が咲く（`SkinDecor.ts`。育ち具合は端末ごとに localStorage の `toniq.plantGrowth`）。docs/ui.md。
+  - 選ぶのは設定画面の「スキン」だけ。`Theme.ts` が `<html data-skin>` に反映し、localStorage の `toniq.skin` に保存する（`SONG_FIELDS` には入れない。`<head>` でも描画前に付ける）。旧名の `plugin` は `flat` として読み、削除したスキン（スタジオ・雪・桜・紅葉など）はデフォルトになる。
   - `styles.css` の `:root`（ライト）／`:root[data-theme="dark"]` の `--hw-*` などの値と、`.hw …` の無印のスタイルはフラットスキン。ほかのスキンは後ろでトークンと形を上書きする。
-  - デフォルトスキンは `:root[data-skin="default"]` でトークンをアプリ共通のトークン（`--surface` / `--border` / `--custom` など）に向けるので、ライト／ダークにそのまま追従する。形（カード・下線のタブ・枠付きのセレクトなど）は `[data-skin="default"] …` で戻す。
-  - スタジオスキンは `:root[data-skin="studio"]`（ダークは `:root[data-theme="dark"][data-skin="studio"]`）でトークンを上書きし、形の違い（見出しの帯・箱型のドロップダウン・クリップ風のブロック）だけ `[data-skin="studio"] .hw …` で足す。
+  - 全画面に当てる：デフォルト以外のスキンでは `:root:not([data-skin="default"])` がアプリ共通のトークン（`--bg` / `--surface` / `--border` / `--text` など）をスキンの `--hw-*` に向け、ヘッダーをスキンの帯の色にする。ほかの画面のカードの面は `--skin-surface`（スキンごとに入れる）。画面ごとの色（`--simple` / `--custom` / `--list` / `--quiz`）はそのまま。
+  - デフォルトスキンは逆に `:root[data-skin="default"]` で `--hw-*` をアプリ共通のトークンに向けるので、ライト／ダークにそのまま追従する（全画面の指定の対象にしない。循環しないように）。形（カード・下線のタブ・枠付きのセレクトなど）は `[data-skin="default"] …` で戻す。
   - ポップスキンは `:root[data-skin="pop"]` のトークンに加え、モジュールの色 `--mod`（設定タブの列・アレンジャーごと）とパートの色 `--part`（`--pop-*`。アレンジャーのブロック）で塗り分け、色の上の文字は白にする。
-  - トークンを足すときはフラット（ライト／ダーク）・デフォルト・スタジオ・ポップ・ゴールドの各スキンに値を入れる。
+  - スキンを足すときは `--hw-*` などのトークンと `--skin-surface` を、ライト・ダークの両方に入れる。トークンを足すときはフラット（ライト／ダーク）・デフォルト・ポップ・ゴールド・植物の各スキンに値を入れる。
 - ドロップダウン（`<select>`）は `appearance: base-select`（customizable select）でリストをページの中に描く（`styles.css` の末尾）。Electron（Windows）ではネイティブのリスト（OS の別ウィンドウ）が再生の有無に関係なく 30 秒ほど開かないことがあったため（Chrome では起きない）。各スキンの `.hw .select` などが `appearance` を上書きするので、そこだけ `!important`。▾ を背景で描いているセレクトはブラウザの ▾（`::picker-icon`）を消す。リストの色は `::picker(select)` と `option` にトークンで付ける。
 - `styles.css` では色を直書きせず、`:root` のトークン（`var(--…)`）を使う。トークンを足すときは `:root[data-theme="dark"]` にもダーク用の値を足す。例外はパートの識別色（`.arr-*` / `.dot-*` のパステル）とアクセント色の上の白文字・クイズの黒鍵で、どちらのテーマでも同じ色を使う。
 - カスタムモードの設定タブ・アレンジャータブ（`.hw`）と情報バー（`.hw-bar`）とタブ（`.hw-tabs`）はスキンで見た目が変わる。フラットスキンの形はシンセサイザーのプラグイン風（区切り線で仕切ったフラットなグレーの面、白いノブと細い色の弧、下線付きのドロップダウン、グレーの値の箱、情報バー・タブ・小節の目盛りは黒い帯、選択中はオレンジの枠）。色は `--hw-*` / `--knob-*` / `--slider-*` / `--track-*` のトークンを使う。BPM はノブ、コード進行・ドラムパターンは ◀▶ で切り替え（`Controls.ts`）。AppState から range の値を書き換えたら `syncControls()` で見た目をそろえる。
