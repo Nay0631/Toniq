@@ -227,6 +227,9 @@ function renderChorusSelect(): void {
   select.innerHTML = `<option value="">なし（Aメロと同じ進行）</option>${candidates
     .map(c => `<option value="${c.id}">${chordLabel(c, s.key)}</option>`).join("")}`;
   select.value = chorusProgression()?.id ?? "";
+  // 試聴は「なし」（Aメロと同じ進行）では押せなくする（Aメロの進行は「進行」の欄で試聴できる）
+  const preview = document.getElementById("c-chorus-preview") as HTMLButtonElement | null;
+  if (preview) preview.disabled = chorusProgression() === null;
   // 候補がなければ ◀ ▶ を押せなくする（attachStepper が select の直後に置く）
   select.parentElement?.querySelectorAll<HTMLButtonElement>(".stepper-btn")
     .forEach(b => { b.disabled = candidates.length === 0; });

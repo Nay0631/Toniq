@@ -44,9 +44,16 @@ export function getSections(): Section[] {
   return base.map((section, i) => s.sections?.[i] ?? section);
 }
 
+// サビの進行の試聴中か（Playback.preview("chorus")。試聴中だけ、コード進行1周の代わりにサビの進行1周を使う）
+let chorusPreview = false;
+
+export function setChorusPreview(on: boolean): void {
+  chorusPreview = on;
+}
+
 // 曲の小節（0 始まり）のセクション
 export function sectionAt(bar: number): Section {
-  if (isArrangementBypassed()) return "A";
+  if (isArrangementBypassed()) return chorusPreview ? "B" : "A";
   return getSections()[Math.floor(bar / loopBars())] ?? "A";
 }
 
@@ -88,12 +95,12 @@ function tonicChord(base: ChordProgression): Pick<ChordDegree, "degree" | "type"
 
 // 曲全体のコードの並び。周回ごとにセクションの進行（Aメロ／サビ）を並べ、
 // エンディングを使うなら最後の小節を主和音（全音符1つ）にする。転調している周回のコードには keyShift を付ける
-// （各パートは chordKey でずらしたキーで鳴らす）。試聴中はコード進行1周のまま
+// （各パートは chordKey でずらしたキーで鳴らす）。試聴中はコード進行1周のまま（サビの進行の試聴ならサビの進行1周）
 export function songProgression(): ChordProgression | null {
   const s = getState();
   const base = s.chordPattern;
   if (!base) return null;
-  if (isArrangementBypassed()) return base;
+  if (isArrangementBypassed()) return chorusPreview ? chorusProgression() ?? base : base;
 
   const chorus   = chorusProgression() ?? base;
   const L        = base.length_bars;

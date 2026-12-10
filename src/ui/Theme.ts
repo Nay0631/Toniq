@@ -1,7 +1,7 @@
 import { getState, setState, Theme, ThemeMode, Skin } from "../engine/AppState";
 import { syncSkinDecor } from "./SkinDecor";
 
-// 画面の配色（ライト／ダーク／OS に合わせる）と、アプリ全体のスキン（デフォルト／フラット／ポップ／ゴールド／植物）の切り替え。
+// 画面の配色（ライト／ダーク／OS に合わせる）と、アプリ全体のスキン（デフォルト／フラット／ポップ／ゴールド／植物／オパール）の切り替え。
 // どちらも曲データとは別に localStorage に保存する（配色が未保存か "system" なら OS の設定に合わせる）。
 // 起動直後のちらつきを防ぐため、index.html の <head> でも同じキーを読んで先に data-theme / data-skin を付けている。
 const STORAGE_KEY = "toniq.theme";
@@ -27,7 +27,7 @@ function loadThemeMode(): ThemeMode {
 
 // 旧名で保存されたスキン（plugin → flat）も読めるようにする。削除したスキン（studio / daw など）はデフォルトになる
 const SKIN_ALIASES: Record<string, Skin> = {
-  default: "default", flat: "flat", pop: "pop", gold: "gold", plant: "plant",
+  default: "default", flat: "flat", pop: "pop", gold: "gold", plant: "plant", opal: "opal",
   plugin:  "flat",
 };
 

@@ -28,6 +28,7 @@ import {
   GROOVE, setGroove, playFromBar, setBpm, chordCandidates, drumCandidates,
 } from "./CustomState";
 import { render, notifyChordChange } from "./CustomRender";
+import { chorusProgression } from "../engine/SongForm";
 
 // カスタムモード画面のイベントの登録と再生の操作。表示は CustomRender.ts、状態の更新は CustomState.ts
 
@@ -37,7 +38,11 @@ const $select = (id: string) => document.getElementById(id) as HTMLSelectElement
 // 再生中に曲の内容が変わったら先頭から再生し直す。試聴中なら、変えた内容でその試聴をやり直す（◀ ▶ での聴き比べ）
 export async function restartIfPlaying(): Promise<void> {
   const layer = Playback.currentPreview();
-  if (layer) await startPreview(layer);
+  // サビの進行の試聴中に、サビの進行がなくなった（「なし」・合わない進行）ら止める
+  if (layer === "chorus" && !chorusProgression()) {
+    Playback.stop();
+    render();
+  } else if (layer) await startPreview(layer);
   else if (Playback.isPlaying()) await startPlayback();
 }
 
@@ -246,6 +251,7 @@ export function initCustomScreen(): void {
   });
 
   $("c-chord-preview")?.addEventListener("click", () => startPreview("chord"));
+  $("c-chorus-preview")?.addEventListener("click", () => startPreview("chorus"));
 
   $select("c-rhythm").addEventListener("change", async e => {
     setState({ chordRhythm: (e.target as HTMLSelectElement).value as ChordRhythm });

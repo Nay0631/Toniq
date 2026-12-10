@@ -17,7 +17,7 @@
       var skin = null;
       try { skin = localStorage.getItem("toniq.skin"); } catch (e) {}
       // 旧名（plugin）は新しい名前に読み替える。未保存・削除したスキンならデフォルト
-      var skins = { "default": "default", flat: "flat", pop: "pop", gold: "gold", plant: "plant", plugin: "flat" };
+      var skins = { "default": "default", flat: "flat", pop: "pop", gold: "gold", plant: "plant", opal: "opal", plugin: "flat" };
       document.documentElement.dataset.skin = (skin && skins[skin]) || "default";
       // 用語のツールチップの ON/OFF（キーは src/ui/Glossary.ts と同じ。OFF なら下線を出さない）
       var tips = null;
@@ -472,6 +472,7 @@
               <span class="form-label" data-term="chorus">サビ</span>
               <div class="select-with-btn">
                 <select class="select" id="c-chorus" aria-label="サビの進行"></select>
+                <button class="btn btn-small" id="c-chorus-preview" title="サビの進行を1周鳴らします">▷ 試聴</button>
               </div>
             </div>
 
@@ -862,6 +863,7 @@
               <button class="chip" role="radio" data-settings-skin="pop">ポップ</button>
               <button class="chip" role="radio" data-settings-skin="gold">ゴールド</button>
               <button class="chip" role="radio" data-settings-skin="plant">植物</button>
+              <button class="chip" role="radio" data-settings-skin="opal">オパール</button>
             </div>
           </div>
 

@@ -15,6 +15,7 @@ const SKIN_DESCRIPTIONS: Record<Skin, string> = {
   pop:     "パートごとに色分けした、にぎやかなグルーヴボックス風の見た目です。",
   gold:    "面もボタンもすべてが輝く黄金でできた、きらびやかな見た目です。",
   plant:   "曲を再生した時間だけ、画面の端のつるが伸びて葉が茂り、花が咲きます（育ち具合はこの端末に残ります）。",
+  opal:    "乳白色の石の中で虹色がゆらめく、オパールのような輝く見た目です。",
 };
 
 function setActive(attr: string, value: string): void {

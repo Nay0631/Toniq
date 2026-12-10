@@ -51,8 +51,8 @@ export type Theme = "light" | "dark";
 // 配色の選び方（system = OS の設定に合わせる）
 export type ThemeMode = Theme | "system";
 
-// アプリ全体のスキン（default = 標準の見た目、flat = フラットなプラグイン風、pop = 色分けしたポップなグルーヴボックス風、gold = 面もボタンもすべて輝く黄金、plant = 再生した時間だけ画面の端のつるが育つ）。カスタムモードの部品（.hw）は形も変わる
-export type Skin = "default" | "flat" | "pop" | "gold" | "plant";
+// アプリ全体のスキン（default = 標準の見た目、flat = フラットなプラグイン風、pop = 色分けしたポップなグルーヴボックス風、gold = 面もボタンもすべて輝く黄金、plant = 再生した時間だけ画面の端のつるが育つ、opal = 輝く虹色の石（オパール））。カスタムモードの部品（.hw）は形も変わる
+export type Skin = "default" | "flat" | "pop" | "gold" | "plant" | "opal";
 
 // アレンジャーのブロック（小節は 0 始まり）
 export interface ArrangeBlock {

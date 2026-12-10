@@ -12,7 +12,7 @@ import { prepareDrumSamples } from "./DrumSamples";
 import { fxPreviewStartBar } from "./FxPlayer";
 import { withoutHistory } from "./History";
 import { applySwing } from "./Groove";
-import { endingBar, songMelody, songProgression } from "./SongForm";
+import { endingBar, setChorusPreview, songMelody, songProgression } from "./SongForm";
 import { prepareGrowContext, applyGrowBpm } from "./Grow";
 import { beatsPerBar, timeToBeats, type Meter } from "./Meter";
 import { blockDrumPattern } from "./DrumEngine";
@@ -223,7 +223,8 @@ function hasSong(): boolean {
 }
 
 // 試聴しているパート（null = 試聴していない）
-export type PreviewLayer = "chord" | "drum" | "fx";
+// chorus = サビの進行（コードのパートをサビの進行1周で鳴らす）
+export type PreviewLayer = "chord" | "chorus" | "drum" | "fx";
 let previewLayer: PreviewLayer | null = null;
 
 export function currentPreview(): PreviewLayer | null {
@@ -235,7 +236,7 @@ export function isSongPlaying(): boolean {
   return songOnEnded !== null && isPlaying();
 }
 
-// 1つのパートだけを試聴する（コード進行は1周、ドラムは2小節）。曲の再生中なら止めてから鳴らす
+// 1つのパートだけを試聴する（コード進行・サビの進行は1周、ドラムは2小節）。曲の再生中なら止めてから鳴らす
 // アレンジに関係なく鳴らすので、試聴中はアレンジの判定を外す
 // FX はループの終わりの盛り上げ（ライザーなど）から次のループの頭の1小節まで鳴らす
 export async function preview(layer: PreviewLayer, onEnded?: () => void): Promise<boolean> {
@@ -250,10 +251,11 @@ export async function preview(layer: PreviewLayer, onEnded?: () => void): Promis
     applySwing();
     setArrangementBypass(true);
     previewLayer = layer;
-    reloadLayer(layer);
+    setChorusPreview(layer === "chorus");
+    reloadLayer(layer === "chorus" ? "chord" : layer);
 
     const fromBar = layer === "fx" ? fxPreviewStartBar(s.chordPattern) : 0;
-    const endBar  = layer === "chord" ? s.chordPattern.length_bars
+    const endBar  = layer === "chord" || layer === "chorus" ? s.chordPattern.length_bars
                   : layer === "fx"    ? s.chordPattern.length_bars + 1
                   : 2;
     endEventId = transport.scheduleOnce(time => stopAt(time, onEnded), `${endBar}m`);
@@ -340,6 +342,7 @@ export function stop(): void {
   startToken++;  // 準備を待っている開始があれば取りやめる
   starting     = null;
   previewLayer = null;
+  setChorusPreview(false);
   const transport = Tone.getTransport();
   transport.stop();
   transport.loop = false;  // ループ再生の設定は曲の再生のたびに applyLoopPlayback で付け直す

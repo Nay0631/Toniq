@@ -125,6 +125,8 @@ const SECTION_SHAPE: Record<Section, { contours: Contour[]; band: [number, numbe
 
 // melody_params.json に variation がないときの値
 const DEFAULT_VARIATION = 0.35;  // くり返すモチーフの最後の音を変える確率（A → A'）
+// メロディの最高音を外す音（accent）にするとき、外した音と同じか高いほかの音を下げてよい数（多いとモチーフの形が崩れるので、超えるなら別の所を探す）
+const PEAK_LOWER_MAX = 3;
 // 同じ音を続けて鳴らしてよい数（連打はここまで）と、同じ音を選ぶときの重み（順次進行などとの比）
 const MAX_REPEAT    = 3;
 const REPEAT_WEIGHT = 0.6;
@@ -132,12 +134,11 @@ const REPEAT_WEIGHT = 0.6;
 // 自動チェック（QualityCheck.ts の QUALITY_RULES.leap）の基準と同じ
 export const JUMP_LIMIT = 9;
 
-// 1小節で外す（基本の5音以外の accent の2音を使う）回数。小節の音の数から決める
-export function accentsPerBar(notes: number): number {
-  if (notes <= 1) return 0;
-  if (notes <= 3) return 1;
-  if (notes <= 7) return 2;
-  return 3;
+// 1小節で外す（基本の5音以外の accent の2音を使う）回数。小節の音の数から決める。
+// Aメロはサビより1回少なくして落ち着かせ、外した音の緊張感をサビに集める
+export function accentsPerBar(notes: number, section: Section = "B"): number {
+  const count = notes <= 1 ? 0 : notes <= 3 ? 1 : notes <= 7 ? 2 : 3;
+  return section === "A" ? Math.max(0, count - 1) : count;
 }
 
 // ===== 次の音を選ぶ =====
@@ -452,7 +453,8 @@ export function generateMelody(
     let first = 0;
     barEvents.forEach((evs, bar) => {
       const eligible = evs.map((_, j) => j).filter(j => j > 0 && !keep.has(first + j) && first + j < finalIndex);
-      const want     = Math.min(accentsPerBar(evs.length), eligible.length);
+      const count    = accentsPerBar(evs.length, section);
+      const want     = Math.min(count, eligible.length);
       const before   = (positionsOf[letterOf(bar)] ?? []).filter(j => eligible.includes(j));
       const order    = [...before, ...eligible.filter(j => !before.includes(j)).sort(() => Math.random() - 0.5)];
       const placed: number[] = [];
@@ -461,7 +463,7 @@ export function generateMelody(
         if (placeAccent(first + j)) placed.push(j);
       }
       // ほかに置ける所がなければ、小節の最初の音で外す（音が少ない小節。メロディの最初の音は除く）
-      if (placed.length === 0 && evs.length >= 2 && first > 0 && !keep.has(first) && placeAccent(first)) placed.push(0);
+      if (placed.length === 0 && count > 0 && evs.length >= 2 && first > 0 && !keep.has(first) && placeAccent(first)) placed.push(0);
       positionsOf[letterOf(bar)] ??= placed;
       first += evs.length;
     });
@@ -520,6 +522,66 @@ export function generateMelody(
       best.forEach((m, i) => { midis[i] = m; });
       current = bestCost;
     }
+  }
+
+  // ===== 最高音を外す音にする =====
+  // サビのメロディの最高音を外す音（accent）1つにして、頂点に緊張感を出す（Aメロでは行わない）。毎回試すが、置けないメロディ（最高音がフレーズの
+  // 終わりの主音・最初の音・音域の上端で、上に accent を置けないなど）が約半分あるので、約半分のサビで最高音が外した音になる
+  // （もとから外した音が最高音のメロディを含む。2026-12-09 の計測で 21% → 約48%）。最高音（か、それに近い音）を
+  // 3半音以内の accent に置き換え、それと同じか高いほかの音（くり返しのモチーフの山など。PEAK_LOWER_MAX 個まで）は
+  // accent より下の基本の5音へ下げる。次の音は進む先へ下がって順次進行させる（同じ小節の中なら直す）。
+  // 跳躍を直したあとに行い、動かした音の前後で JUMP_LIMIT を超えて跳ばない（もとより大きくはしない）。
+  // メロディの最初の音・フレーズの終わりの音は動かさず、外した音を続けない。置ける所がなければそのまま。
+  // pitchLimit のジャンル・外す音のないスケールは対象外
+  if (!limited && accentDegs.length > 0 && section === "B") placePeakAccent();
+
+  function placePeakAccent(): void {
+    const n   = midis.length;
+    const top = Math.max(...midis);
+    if (isAccent(top) && midis.filter(m => m === top).length === 1) return;  // すでに最高音が外した音
+    const leapOk = (m: number[], k: number) => k <= 0 || k >= n
+      || Math.abs(m[k] - m[k - 1]) <= Math.max(JUMP_LIMIT, Math.abs(midis[k] - midis[k - 1]));
+
+    // 外した音の候補（音域の中）
+    const peakCands = scaleNotes.filter(isAccent);
+
+    let best: { notes: number[]; score: number } | null = null;
+    for (let i = 1; i < n - 1; i++) {
+      if (i === finalIndex || keep.has(i)) continue;
+      const cur = midis[i];
+      for (const a of peakCands.filter(s => Math.abs(s - cur) <= 3)) {
+        const trial = [...midis];
+        trial[i] = a;
+        // a と同じか高いほかの音を、a より下の基本の5音で一番近い音へ下げる
+        const lowered = midis.map((_, k) => k).filter(k => k !== i && midis[k] >= a);
+        if (lowered.length > PEAK_LOWER_MAX || lowered.some(k => k === 0 || keep.has(k))) continue;
+        const below = coreNotes.filter(c => c < a && a - c <= 5);
+        if (lowered.length > 0 && below.length === 0) continue;
+        for (const k of lowered) trial[k] = below[below.length - 1];
+        // 次の音：進む先へ下がっていればそのまま（0）、同じ小節の中で直せれば直す（1）、直せなければ 3
+        const goals = tones.accent[degreeOf(a, root)];
+        const goesTo = (t: number) => t < a && a - t <= 2 && goals.includes(degreeOf(t, root));
+        let resolution = 0;
+        if (!goesTo(trial[i + 1])) {
+          const to = coreNotes.filter(goesTo);
+          if (to.length > 0 && !keep.has(i + 1) && barOf(i + 1) === barOf(i)) {
+            trial[i + 1] = to.reduce((x, y) => Math.abs(y - trial[i + 1]) < Math.abs(x - trial[i + 1]) ? y : x);
+            resolution = 1;
+          } else {
+            resolution = 3;
+          }
+        }
+        if (isAccent(trial[i - 1]) || isAccent(trial[i + 1])) continue;  // 外した音を続けない
+        const changed = trial.map((_, k) => k).filter(k => trial[k] !== midis[k]);
+        if (changed.some(k => !leapOk(trial, k) || !leapOk(trial, k + 1))) continue;
+        // 外した音を下げた・直した小節にも、外した音が残る（1小節に数回外す決まりを崩さない）
+        const hasAccent = (m: number[], bar: number) => m.some((x, k) => barOf(k) === bar && isAccent(x));
+        if (changed.some(k => hasAccent(midis, barOf(k)) && !hasAccent(trial, barOf(k)))) continue;
+        const score = resolution + Math.abs(a - cur) * 0.5 + lowered.length + (cur === top ? 0 : 1) + Math.random() * 0.1;
+        if (!best || score < best.score) best = { notes: trial, score };
+      }
+    }
+    if (best) best.notes.forEach((m, k) => { midis[k] = m; });
   }
 
   // ===== MelodyNote に変換（音の間は休符） =====

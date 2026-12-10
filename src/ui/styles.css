@@ -2982,6 +2982,715 @@ button.mixer-value {
   .plant-bloom { animation: none; }
 }
 
+/* ── オパールスキン（<html data-skin="opal">。輝く虹色の石） ──────────────
+   乳白色のオパールの面に、見る角度で虹色が揺らめく遊色（--opal-*）。情報バー・タブ・小節の目盛りは、
+   黒地に色の粒が光るブラックオパールの帯。選んだ所・再生ボタンは虹色がゆっくり流れ、ノブは回すと色が移り変わる石。
+   ダークはブラックオパール（黒い面に鮮やかな遊色）。虹色の上の文字はどちらの配色でも濃い紺（--opal-ink） */
+:root[data-skin="opal"] {
+  --hw-bg:         #f4f3f8;
+  --hw-bg-2:       #ebe9f2;
+  --hw-line:       #dcd8e8;
+  --hw-text:       #26223a;
+  --hw-label:      #5d5878;
+  --hw-faint:      #9893ad;
+  --hw-box:        #ffffff;
+  --hw-box-hover:  #f3f0fb;
+  --hw-bar:        #1c1930;
+  --hw-bar-2:      #2a2645;
+  --hw-bar-text:   #f4f2ff;
+  --hw-bar-sub:    #b3add6;
+  --hw-sel:        #7c5cf0;
+  --hw-sel-text:   #ffffff;
+  --hw-green:      #8b5cf6;
+  --hw-orange:     #ec4899;
+  --hw-shadow:     rgba(60, 40, 120, 0.15);
+  --knob-face:     #ffffff;
+  --knob-face-2:   #e9e6f3;
+  --knob-edge:     #cfc9e3;
+  --knob-mark:     #26223a;
+  --knob-arc-bg:   rgba(60, 40, 120, 0.12);
+  --slider-track:  #d8d3ea;
+  --slider-cap:    #ffffff;
+  --slider-cap-2:  #e9e6f3;
+  --meter-low:     #34d1bf;
+  --meter-mid:     #f6c945;
+  --meter-high:    #f25f8a;
+  --meter-off:     #e6e3ef;
+  --track-bg:      #faf9fd;
+  --track-grid:    #ecebf3;
+  --track-grid-loop: #d6d2e6;
+  --skin-surface:  #ffffff;
+  --opal-ink:      #1d1830;  /* 虹色の上の文字 */
+  /* 遊色：カットした虹色の宝石のような、あざやかなマゼンタ・シアン・緑・黄（選んだ所・ボタン・つまみ）。
+     どの色も明るめにして、上の濃い紺の文字が読めるようにする。淡い虹（面にうっすら重ねる）、帯の色の粒 */
+  /* 虹を2周入れて 200% の幅で使う（どの大きさの部品でも、見える範囲に虹の全色が1周入る。位置を動かすと1周分流れる） */
+  --opal-fire:     linear-gradient(125deg, #ff4fd8, #ff7ab8 7%, #ffe95a 15%, #d4ff4a 22%, #4dff8a 29%, #3ff0ff 36%, #5ec8ff 43%, #ff4fd8 50%, #ff7ab8 57%, #ffe95a 65%, #d4ff4a 72%, #4dff8a 79%, #3ff0ff 86%, #5ec8ff 93%, #ff4fd8);
+  --opal-sheen:    linear-gradient(125deg, rgba(255, 79, 216, 0.16), rgba(94, 200, 255, 0.18) 28%, rgba(77, 255, 138, 0.16) 52%, rgba(255, 233, 90, 0.18) 76%, rgba(255, 79, 216, 0.16));
+  /* カット面：角度の違う平らな面の明暗（白い照りの面と、少し暗い面）を、硬い境目のグラデーションで重ねる */
+  --opal-facets:
+    linear-gradient(152deg, rgba(255, 255, 255, 0.62) 0 16%, transparent 16%),
+    linear-gradient(118deg, transparent 0 30%, rgba(255, 255, 255, 0.34) 30% 47%, transparent 47%),
+    linear-gradient(62deg, transparent 0 52%, rgba(255, 255, 255, 0.22) 52% 64%, transparent 64%),
+    linear-gradient(-28deg, transparent 0 62%, rgba(40, 0, 80, 0.14) 62% 80%, transparent 80%),
+    linear-gradient(200deg, transparent 0 74%, rgba(40, 0, 80, 0.12) 74%);
+  /* 面にうっすら重ねるカット面（パネル・カード用。とても淡く） */
+  --opal-facets-faint:
+    linear-gradient(152deg, rgba(255, 255, 255, 0.5) 0 14%, transparent 14%),
+    linear-gradient(118deg, transparent 0 34%, rgba(255, 255, 255, 0.3) 34% 48%, transparent 48%),
+    linear-gradient(-28deg, transparent 0 66%, rgba(120, 60, 200, 0.05) 66% 82%, transparent 82%);
+  /* 宝石のまわりに広がる虹色の光（左はマゼンタ、右はシアン、下は緑） */
+  --opal-halo:     -6px -2px 16px rgba(255, 79, 216, 0.38), 6px -2px 16px rgba(63, 240, 255, 0.38), 0 7px 18px rgba(77, 255, 138, 0.32);
+  --opal-halo-lg:  -10px -4px 30px rgba(255, 79, 216, 0.45), 10px -4px 30px rgba(63, 240, 255, 0.45), 0 12px 30px rgba(77, 255, 138, 0.4);
+  /* 帯の色の粒（240px ごとにくり返す。粒が区切りの端で切れないよう、半径と位置を px で決める） */
+  --opal-flecks:
+    radial-gradient(circle 22px at 30px 40%, rgba(255, 79, 216, 0.55), transparent),
+    radial-gradient(circle 26px at 92px 72%, rgba(63, 240, 255, 0.5), transparent),
+    radial-gradient(circle 16px at 140px 28%, rgba(77, 255, 138, 0.5), transparent),
+    radial-gradient(circle 24px at 196px 62%, rgba(94, 200, 255, 0.5), transparent),
+    radial-gradient(circle 10px at 226px 25%, rgba(255, 233, 90, 0.55), transparent);
+  --opal-text:     linear-gradient(115deg, #d63384, #7c3aed 20%, #0284c7 40%, #059669 60%, #ca8a04 80%, #ea580c, #d63384);  /* 見出しの虹色の文字（明るい面でも読める濃さ） */
+  --opal-glint:    rgba(255, 255, 255, 0.85);  /* 面を横切る光 */
+  --opal-glow:     rgba(255, 79, 216, 0.4);
+}
+
+:root[data-theme="dark"][data-skin="opal"] {
+  --hw-bg:         #14121f;
+  --hw-bg-2:       #100e19;
+  --hw-line:       #2b2740;
+  --hw-text:       #efeaff;
+  --hw-label:      #b7b0d8;
+  --hw-faint:      #77708f;
+  --hw-box:        #1c1930;
+  --hw-box-hover:  #26223d;
+  --hw-bar:        #0a0912;
+  --hw-bar-2:      #16142a;
+  --hw-bar-text:   #f4f2ff;
+  --hw-bar-sub:    #9d96c4;
+  --hw-sel:        #a78bfa;
+  --hw-sel-text:   #14121f;
+  --hw-green:      #a78bfa;
+  --hw-orange:     #f472b6;
+  --hw-shadow:     rgba(0, 0, 0, 0.55);
+  --knob-face:     #2a2645;
+  --knob-face-2:   #15132a;
+  --knob-edge:     #05040a;
+  --knob-mark:     #f4f2ff;
+  --knob-arc-bg:   rgba(255, 255, 255, 0.1);
+  --slider-track:  #05040a;
+  --slider-cap:    #efeaff;
+  --slider-cap-2:  #b7b0d8;
+  --meter-off:     #26223d;
+  --track-bg:      #100e19;
+  --track-grid:    #1d1a2c;
+  --track-grid-loop: #352f52;
+  --skin-surface:  #1c1930;
+  --opal-sheen:    linear-gradient(125deg, rgba(255, 79, 216, 0.14), rgba(94, 200, 255, 0.15) 28%, rgba(77, 255, 138, 0.13) 52%, rgba(255, 233, 90, 0.13) 76%, rgba(255, 79, 216, 0.14));
+  --opal-facets-faint:
+    linear-gradient(152deg, rgba(255, 255, 255, 0.1) 0 14%, transparent 14%),
+    linear-gradient(118deg, transparent 0 34%, rgba(255, 255, 255, 0.06) 34% 48%, transparent 48%),
+    linear-gradient(-28deg, transparent 0 66%, rgba(0, 0, 0, 0.18) 66% 82%, transparent 82%);
+  --opal-glint:    rgba(255, 255, 255, 0.42);
+  --opal-text:     var(--opal-fire);
+  --opal-glow:     rgba(255, 79, 216, 0.5);
+}
+
+/* 遊色がゆっくり流れる（虹のグラデーションを3倍の幅にして位置を動かす。文字の色は変えない） */
+@keyframes opal-flow {
+  from { background-position: 0% 50%; }
+  to   { background-position: 100% 50%; }
+}
+
+/* 面を光が横切る（背景の1枚目の細い光の帯の位置を動かす） */
+@keyframes opal-glint {
+  0%, 60% { background-position: -100% 0, 0 0, 0 0; }
+  100%    { background-position: 200% 0, 0 0, 0 0; }
+}
+
+/* 帯の色の粒がゆっくり漂う */
+@keyframes opal-drift {
+  from { background-position: 0 0; }
+  to   { background-position: 240px 0; }
+}
+
+/* ── カスタムモードの部品（.hw） ── */
+[data-skin="opal"] .hw .card {
+  background:
+    linear-gradient(100deg, transparent 0%, var(--opal-glint) 50%, transparent 100%) no-repeat,
+    var(--opal-sheen),
+    var(--hw-bg);
+  background-size: 18% 100%, 100% 100%, 100% 100%;
+  background-position: -100% 0, 0 0, 0 0;
+  border-radius: 12px;
+  box-shadow: 0 2px 10px var(--hw-shadow);
+  animation: opal-glint 9s ease-in-out infinite;
+}
+
+[data-skin="opal"] .hw .custom-grid { gap: 12px; border: none; align-items: start; }
+[data-skin="opal"] .hw .custom-grid > .card { border: 1px solid var(--hw-line); }
+[data-skin="opal"] .hw .custom-grid > .card:nth-child(2) { animation-delay: 1.5s; }
+[data-skin="opal"] .hw .custom-grid > .card:nth-child(3) { animation-delay: 3s; }
+[data-skin="opal"] .hw .mixer-panel,
+[data-skin="opal"] .hw .arranger-bottom { margin-top: 12px; }
+[data-skin="opal"] .hw .arranger-bottom { gap: 12px; align-items: start; }
+
+/* 情報バー・タブ・目盛り：ブラックオパールの帯（色の粒が漂う） */
+[data-skin="opal"] :is(.hw-bar, .hw-tabs, .hw .arr-ruler, .mixer-ch-head) {
+  background: var(--opal-flecks), var(--hw-bar);
+  background-size: 240px 100%, auto;
+  animation: opal-drift 30s linear infinite;
+}
+
+/* 見出し：虹色の文字 */
+[data-skin="opal"] .hw .panel-title {
+  font-weight: 700;
+  color: var(--hw-sel);
+  background: var(--opal-text);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: opal-flow 8s linear infinite alternate;
+}
+
+[data-skin="opal"] .hw .panel-title svg { color: var(--hw-sel); }
+
+/* 選んだ所・再生ボタン：虹色が流れる石 */
+[data-skin="opal"] :is(.hw .pill.is-on, .hw-bar .btn-play, .hw .toggle.is-on, .mixer-power[aria-pressed="true"], [data-screen="custom"] .hw-tabs button.is-active, .hw .arranger-mode.is-edited) {
+  color: var(--opal-ink);
+  background: var(--opal-fire);
+  background-size: 200% 100%;
+  border-color: transparent;
+  box-shadow: 0 0 12px var(--opal-glow);
+  animation: opal-flow 6s linear infinite alternate;
+}
+
+[data-skin="opal"] .hw .select,
+[data-skin="opal"] .hw .btn,
+[data-skin="opal"] .hw .pill,
+[data-skin="opal"] .hw .stepper-btn,
+[data-skin="opal"] .hw-bar .btn,
+[data-skin="opal"] .hw-tabs button,
+[data-skin="opal"] .mixer-power { border-radius: 999px; }
+[data-skin="opal"] .hw .select { padding: 5px 26px 5px 12px; background-color: var(--hw-box); border: 1px solid var(--hw-line); }
+[data-skin="opal"] .hw .select:focus { border: 1px solid var(--hw-green); padding-bottom: 5px; box-shadow: 0 0 8px var(--opal-glow); }
+[data-skin="opal"] .hw .btn { background: var(--hw-box); border-color: var(--hw-line); }
+[data-skin="opal"] .hw .btn:hover { box-shadow: 0 0 10px var(--opal-glow); }
+
+/* ノブ：乳白色の石の中で虹色が回る（つまみを回すと色が移る） */
+[data-skin="opal"] .hw .knob-cap {
+  background:
+    radial-gradient(circle at 42% 32%, rgba(255, 255, 255, 0.95) 0 18%, rgba(255, 255, 255, 0.35) 48%, transparent 70%),
+    conic-gradient(from 0deg, #ff8fc8, #a98bff, #6ad5ff, #6ff2b5, #ffe27a, #ff9f7a, #ff8fc8);
+  box-shadow: 0 0 0 1px var(--knob-edge), 0 0 12px var(--opal-glow), 0 3px 6px var(--hw-shadow);
+}
+
+[data-skin="opal"] .hw .knob-pointer { background: var(--opal-ink); }
+[data-skin="opal"] .hw .knob-value { stroke-linecap: round; filter: drop-shadow(0 0 3px var(--opal-glow)); }
+
+/* ミキサーのフェーダー：虹色の柱 */
+[data-skin="opal"] .mixer-ch .fader-fill { background: linear-gradient(0deg, #a98bff, #6ad5ff 35%, #6ff2b5 65%, #ffe27a); }
+
+/* アレンジャーのブロック：パートの色の石に、上からの照りと虹色の縁 */
+[data-skin="opal"] .hw .arr-block {
+  border-radius: 10px;
+  background-image: linear-gradient(170deg, rgba(255, 255, 255, 0.6), transparent 45%), var(--opal-sheen);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.5), 0 1px 4px var(--hw-shadow);
+}
+
+/* ヘッダー：ブラックオパールの帯と虹色のアプリ名 */
+:root[data-skin="opal"] .app-header {
+  background: var(--opal-flecks), var(--hw-bar);
+  background-size: 240px 100%, auto;
+  animation: opal-drift 30s linear infinite;
+}
+
+:root[data-skin="opal"] .app-title {
+  background: var(--opal-fire);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: opal-flow 6s linear infinite alternate;
+}
+
+/* ── カスタムモード以外の画面も、カスタムモードの部品と同じ形にする ──────────────
+   フラット・ポップ・植物・オパールでは、ほかの画面（メニュー・シンプルモード・ピアノロール・ミュージックリスト・クイズ・設定・メロディの評価）の
+   部品をカスタムモードの対応する部品と同じ形・色にする：
+     情報バー（.infobar）= .hw-bar、タブ（.tabs）= .hw-tabs、カード = .hw .card、見出し = .hw .panel-title、
+     ボタン = .hw .btn、チップ = .hw .pill（選んだ所 = .pill.is-on）、ドロップダウン・入力欄 = .hw .select、スイッチ = .hw .toggle、値の箱 = .lcd。
+   まずフラット（カスタムモードの部品の土台）の形を当て、そのあとスキンごとにカスタムモードと同じ上書きをする。
+   ゴールドは自分で全画面を塗っているので、デフォルトは --hw-* がアプリ共通のトークンを指しているので対象にしない。
+   カスタムモードの中の部品（.hw・.hw-bar・.hw-tabs）は上で塗っているので除く */
+
+/* 情報バー：帯（シンプルモード） */
+:root:is([data-skin="flat"], [data-skin="pop"], [data-skin="plant"], [data-skin="opal"]) .infobar:not(.hw-bar) {
+  color: var(--hw-bar-text);
+  background: var(--hw-bar);
+  border-bottom-color: var(--hw-bar);
+}
+
+:root:is([data-skin="flat"], [data-skin="pop"], [data-skin="plant"], [data-skin="opal"]) .infobar:not(.hw-bar) .info { color: var(--hw-bar-sub); }
+:root:is([data-skin="flat"], [data-skin="pop"], [data-skin="plant"], [data-skin="opal"]) .infobar:not(.hw-bar) .info-item { border-left-color: var(--hw-bar-2); }
+:root:is([data-skin="flat"], [data-skin="pop"], [data-skin="plant"], [data-skin="opal"]) .infobar:not(.hw-bar) .info-item b { color: var(--hw-bar-text); }
+:root:is([data-skin="flat"], [data-skin="pop"], [data-skin="plant"], [data-skin="opal"]) .infobar:not(.hw-bar) .btn:not(.btn-stop) {
+  color: var(--hw-bar-text);
+  background: var(--hw-bar-2);
+  border: 1px solid var(--hw-bar-2);
+  border-radius: 3px;
+}
+
+:root:is([data-skin="flat"], [data-skin="pop"], [data-skin="plant"], [data-skin="opal"]) .infobar:not(.hw-bar) .btn:not(.btn-stop):hover { border-color: var(--hw-bar-sub); }
+:root:is([data-skin="flat"], [data-skin="pop"], [data-skin="plant"], [data-skin="opal"]) .infobar:not(.hw-bar) .btn-play { border-color: var(--hw-orange); }
+
+/* タブ：帯の上の箱、選んだタブは濃い箱と色の枠 */
+:root:is([data-skin="flat"], [data-skin="pop"], [data-skin="plant"], [data-skin="opal"]) .tabs:not(.hw-tabs) {
+  gap: 2px;
+  padding: 6px 20px;
+  background: var(--hw-bar-2);
+  border-bottom-color: var(--hw-bar);
+}
+
+:root:is([data-skin="flat"], [data-skin="pop"], [data-skin="plant"], [data-skin="opal"]) .tabs:not(.hw-tabs) button {
+  margin: 0;
+  padding: 5px 16px;
+  font-size: 13px;
+  color: var(--hw-bar-sub);
+  border: 1px solid transparent;
+  border-radius: 2px;
+}
+
+:root:is([data-skin="flat"], [data-skin="pop"], [data-skin="plant"], [data-skin="opal"]) .tabs:not(.hw-tabs) button:hover { color: var(--hw-bar-text); }
+:root:is([data-skin="flat"], [data-skin="pop"], [data-skin="plant"], [data-skin="opal"]) .tabs:not(.hw-tabs) button.is-active {
+  color: var(--hw-bar-text);
+  background: var(--hw-bar);
+  border-color: var(--hw-orange);
+}
+
+/* カード：区切り線で仕切った平らな面 */
+:root:is([data-skin="flat"], [data-skin="pop"], [data-skin="plant"], [data-skin="opal"]) :is(.card, .menu-card, .method-card, .ml-view):not(.hw *, .hw) {
+  color: var(--hw-text);
+  background: var(--hw-bg);
+  border: 1px solid var(--hw-line);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+:root:is([data-skin="flat"], [data-skin="pop"], [data-skin="plant"], [data-skin="opal"]) :is(.menu-card, .method-card, .ml-view):not(.hw *):hover { background: var(--hw-box-hover); }
+:root:is([data-skin="flat"], [data-skin="pop"], [data-skin="plant"], [data-skin="opal"]) :is(.method-card, .ml-view).is-active:not(.hw *) {
+  color: var(--hw-text);
+  background: var(--hw-bg);
+  border-color: var(--hw-orange);
+  box-shadow: inset 0 0 0 1px var(--hw-orange);
+}
+
+:root:is([data-skin="flat"], [data-skin="pop"], [data-skin="plant"], [data-skin="opal"]) :is(.method-card, .ml-view).is-active:not(.hw *) :is(.method-title, .ml-view-title) { color: var(--hw-text); }
+
+/* メニューのアイコン：値の箱の色 */
+:root:is([data-skin="flat"], [data-skin="pop"], [data-skin="plant"], [data-skin="opal"]) .menu-card .menu-icon { color: var(--hw-text); background: var(--hw-box); border-radius: 2px; }
+
+/* 見出し：小さめのグレーの文字 */
+:root:is([data-skin="flat"], [data-skin="pop"], [data-skin="plant"], [data-skin="opal"]) :is(.panel-title:not(.hw *), .field-label, .settings-group-title) {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--hw-label);
+}
+
+:root:is([data-skin="flat"], [data-skin="pop"], [data-skin="plant"], [data-skin="opal"]) .panel-title:not(.hw *) svg { color: var(--hw-faint); }
+:root:is([data-skin="flat"], [data-skin="pop"], [data-skin="plant"], [data-skin="opal"]) :is(.panel-divider:not(.hw *), .settings-row + .settings-row) { border-top-color: var(--hw-line); }
+
+/* ボタン：平らな箱（大きさはそれぞれのまま） */
+:root:is([data-skin="flat"], [data-skin="pop"], [data-skin="plant"], [data-skin="opal"]) .btn:not(.hw *, .hw-bar *, .infobar *, .btn-stop, .btn-danger) {
+  font-weight: 500;
+  color: var(--hw-text);
+  background: var(--hw-box);
+  border: 1px solid transparent;
+  border-radius: 2px;
+}
+
+:root:is([data-skin="flat"], [data-skin="pop"], [data-skin="plant"], [data-skin="opal"]) .btn:not(.hw *, .hw-bar *, .infobar *, .btn-stop, .btn-danger):hover { background: var(--hw-box-hover); border-color: transparent; }
+
+/* 主なボタン（生成する・保存・再生など）：選んだ所と同じ色 */
+:root:is([data-skin="flat"], [data-skin="pop"], [data-skin="plant"], [data-skin="opal"]) :is(.btn-large, .btn-save, .btn-custom, .btn-play):not(.hw *, .hw-bar *, .infobar *) {
+  font-weight: 700;
+  color: var(--hw-sel-text);
+  background: var(--hw-sel);
+}
+
+:root:is([data-skin="flat"], [data-skin="pop"], [data-skin="plant"], [data-skin="opal"]) :is(.btn-large, .btn-save, .btn-custom, .btn-play):not(.hw *, .hw-bar *, .infobar *):hover { background: var(--hw-sel); opacity: 0.88; }
+
+/* チップ：ON/OFF の箱。選んだチップは濃い箱 */
+:root:is([data-skin="flat"], [data-skin="pop"], [data-skin="plant"], [data-skin="opal"]) :is(.chip, .quiz-mode):not(.hw *) {
+  color: var(--hw-text);
+  background: var(--hw-box);
+  border: 1px solid transparent;
+  border-radius: 2px;
+}
+
+:root:is([data-skin="flat"], [data-skin="pop"], [data-skin="plant"], [data-skin="opal"]) :is(.chip, .quiz-mode):not(.hw *):hover { background: var(--hw-box-hover); border-color: transparent; }
+:root:is([data-skin="flat"], [data-skin="pop"], [data-skin="plant"], [data-skin="opal"]) :is(.chip.is-active, .quiz-mode.is-active):not(.hw *) {
+  font-weight: 600;
+  color: var(--hw-sel-text);
+  background: var(--hw-sel);
+  border-color: transparent;
+}
+
+/* ドロップダウン・入力欄：下線付きの文字 */
+:root:is([data-skin="flat"], [data-skin="pop"], [data-skin="plant"], [data-skin="opal"]) :is(.select, .ml-sort, .text-input, .ml-search):not(.hw *) {
+  color: var(--hw-text);
+  background-color: transparent;
+  border: none;
+  border-bottom: 1px solid var(--hw-text);
+  border-radius: 0;
+}
+
+:root:is([data-skin="flat"], [data-skin="pop"], [data-skin="plant"], [data-skin="opal"]) :is(.select, .ml-sort, .text-input, .ml-search):not(.hw *):is(:hover, :focus-within) { border-bottom-color: var(--hw-orange); }
+
+/* スイッチ：小さな四角いスイッチ */
+:root:is([data-skin="flat"], [data-skin="pop"], [data-skin="plant"], [data-skin="opal"]) .toggle:not(.hw *) { width: 36px; height: 18px; border-radius: 2px; background: var(--hw-box); }
+:root:is([data-skin="flat"], [data-skin="pop"], [data-skin="plant"], [data-skin="opal"]) .toggle:not(.hw *) span { top: 2px; left: 2px; width: 16px; height: 14px; border-radius: 1px; background: var(--hw-sel); }
+:root:is([data-skin="flat"], [data-skin="pop"], [data-skin="plant"], [data-skin="opal"]) .toggle.is-on:not(.hw *) { background: var(--hw-green); }
+:root:is([data-skin="flat"], [data-skin="pop"], [data-skin="plant"], [data-skin="opal"]) .toggle.is-on:not(.hw *) span { transform: translateX(16px); background: var(--slider-cap); }
+
+/* ── ポップ：カスタムモードと同じく、角の丸いモジュール・丸いボタン・等幅の見出し・モジュールの色（--mod） ── */
+:root[data-skin="pop"] :is(.card, .menu-card, .method-card, .ml-view):not(.hw *, .hw) {
+  --mod: var(--pop-orange);
+  background: var(--pop-card);
+  border: none;
+  border-radius: 18px;
+  box-shadow: 0 2px 0 var(--hw-line);
+}
+
+/* モジュールの色：メニューは左上から オレンジ・青・緑・紫、設定画面の欄・シンプルモードの欄も順に */
+:root[data-skin="pop"] .menu-card:nth-child(4n + 2),
+:root[data-skin="pop"] .settings-group:nth-child(4n + 2),
+:root[data-skin="pop"] .chips-genre,
+:root[data-skin="pop"] .ml-view:nth-child(2) { --mod: var(--pop-blue); }
+:root[data-skin="pop"] .menu-card:nth-child(4n + 3),
+:root[data-skin="pop"] .settings-group:nth-child(4n + 3),
+:root[data-skin="pop"] .chips-tempo { --mod: var(--pop-green); }
+:root[data-skin="pop"] .menu-card:nth-child(4n),
+:root[data-skin="pop"] .settings-group:nth-child(4n),
+:root[data-skin="pop"] .quiz-card { --mod: var(--pop-purple); }
+:root[data-skin="pop"] .chips-mood { --mod: var(--pop-orange); }
+
+:root[data-skin="pop"] .menu-card .menu-icon { color: #fff; background: var(--mod); border-radius: 50%; box-shadow: 0 3px 0 var(--pop-press); }
+:root[data-skin="pop"] .menu-card:hover { background: var(--pop-card); box-shadow: 0 2px 0 var(--hw-line), 0 0 0 2px var(--mod); }
+:root[data-skin="pop"] :is(.method-card, .ml-view).is-active:not(.hw *) { background: var(--pop-card); box-shadow: 0 0 0 2px var(--mod); }
+
+/* 等幅の見出し：モジュールの色の丸＋文字 */
+:root[data-skin="pop"] :is(.panel-title:not(.hw *), .field-label, .settings-group-title, .info, .chip, .form-label) {
+  font-family: "JetBrains Mono", "Consolas", "Menlo", var(--font);
+}
+
+:root[data-skin="pop"] :is(.panel-title:not(.hw *), .settings-group-title) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--hw-text);
+}
+
+:root[data-skin="pop"] :is(.panel-title:not(.hw *), .settings-group-title)::before {
+  content: "";
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--mod, var(--pop-orange));
+}
+
+/* 帯とタブ：明るい帯、選んだタブ・再生ボタンは黒い丸みのある箱 */
+:root[data-skin="pop"] .infobar:not(.hw-bar) { border-bottom-color: var(--hw-line); }
+:root[data-skin="pop"] .infobar:not(.hw-bar) .info-item { border-left-color: var(--hw-line); }
+:root[data-skin="pop"] .infobar:not(.hw-bar) .btn:not(.btn-stop) { border-radius: 999px; background: var(--hw-bar-2); border-color: var(--hw-bar-2); }
+:root[data-skin="pop"] .infobar:not(.hw-bar) .btn-play { color: var(--hw-sel-text); background: var(--hw-sel); border-color: var(--hw-sel); }
+:root[data-skin="pop"] .tabs:not(.hw-tabs) { padding: 8px 20px; background: var(--hw-bg); border-bottom-color: var(--hw-line); }
+:root[data-skin="pop"] .tabs:not(.hw-tabs) button { border-radius: 999px; padding: 6px 18px; }
+:root[data-skin="pop"] .tabs:not(.hw-tabs) button.is-active { color: var(--hw-sel-text); background: var(--hw-sel); border-color: var(--hw-sel); }
+
+/* ボタン・チップ・ドロップダウン：丸みのある箱。選んだチップはモジュールの色に白い文字 */
+:root[data-skin="pop"] :is(.btn, .chip, .quiz-mode, .toggle):not(.hw *, .hw-bar *) { border-radius: 999px; }
+:root[data-skin="pop"] :is(.select, .ml-sort, .text-input, .ml-search):not(.hw *) {
+  padding-left: 14px;
+  background-color: var(--hw-box);
+  border: none;
+  border-radius: 999px;
+}
+
+:root[data-skin="pop"] :is(.select, .ml-sort, .text-input, .ml-search):not(.hw *):is(:hover, :focus-within) { background-color: var(--hw-box-hover); outline: 2px solid var(--mod, var(--pop-orange)); outline-offset: 1px; }
+:root[data-skin="pop"] :is(.chip.is-active, .quiz-mode.is-active):not(.hw *) { color: #fff; background: var(--mod, var(--pop-orange)); box-shadow: 0 2px 0 var(--pop-press); }
+:root[data-skin="pop"] :is(.btn-large, .btn-save, .btn-custom, .btn-play):not(.hw *, .hw-bar *, .infobar *) { color: #fff; background: var(--mod, var(--pop-orange)); box-shadow: 0 3px 0 var(--pop-press); }
+
+/* スイッチ：丸いつまみ、ON はモジュールの色 */
+:root[data-skin="pop"] .toggle:not(.hw *) { width: 40px; height: 22px; }
+:root[data-skin="pop"] .toggle:not(.hw *) span { top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--slider-cap); box-shadow: 0 1px 2px var(--hw-shadow); }
+:root[data-skin="pop"] .toggle.is-on:not(.hw *) { background: var(--mod, var(--pop-orange)); }
+:root[data-skin="pop"] .toggle.is-on:not(.hw *) span { transform: translateX(18px); }
+
+/* ── 植物：カスタムモードと同じく、角の丸いパネル・丸いボタン・双葉の見出し ── */
+:root[data-skin="plant"] :is(.card, .menu-card, .method-card, .ml-view):not(.hw *, .hw) { border: none; border-radius: 14px; box-shadow: 0 2px 8px var(--hw-shadow); }
+:root[data-skin="plant"] :is(.method-card, .ml-view).is-active:not(.hw *) { box-shadow: 0 0 0 2px var(--hw-sel), 0 2px 8px var(--hw-shadow); }
+:root[data-skin="plant"] .menu-card .menu-icon { border-radius: 50%; }
+:root[data-skin="plant"] :is(.btn, .chip, .quiz-mode, .tabs button):not(.hw *, .hw-bar *) { border-radius: 999px; }
+:root[data-skin="plant"] .infobar:not(.hw-bar) .btn:not(.btn-stop) { border-radius: 999px; }
+:root[data-skin="plant"] :is(.select, .ml-sort, .text-input, .ml-search):not(.hw *) {
+  padding-left: 12px;
+  background-color: var(--hw-box);
+  border: 1px solid var(--hw-line);
+  border-radius: 999px;
+}
+
+:root[data-skin="plant"] :is(.select, .ml-sort, .text-input, .ml-search):not(.hw *):is(:hover, :focus-within) { border-color: var(--hw-sel); }
+:root[data-skin="plant"] :is(.panel-title:not(.hw *), .settings-group-title) { display: flex; align-items: center; gap: 8px; }
+:root[data-skin="plant"] .panel-title:not(.hw *) svg { display: none; }
+:root[data-skin="plant"] :is(.panel-title:not(.hw *), .settings-group-title)::before {
+  content: "";
+  flex: none;
+  width: 16px;
+  height: 12px;
+  background:
+    radial-gradient(ellipse 45% 38% at 28% 45%, var(--leaf) 0 96%, transparent 100%),
+    radial-gradient(ellipse 45% 38% at 72% 45%, var(--leaf-2) 0 96%, transparent 100%),
+    linear-gradient(var(--vine), var(--vine)) 50% 100% / 2px 55% no-repeat;
+}
+
+/* ── オパール：カスタムモードと同じく、遊色の面・ブラックオパールの帯・虹色の選んだ所 ── */
+:root[data-skin="opal"] :is(.card, .menu-card, .method-card, .ml-view):not(.hw *, .hw) {
+  background:
+    linear-gradient(100deg, transparent 0%, var(--opal-glint) 50%, transparent 100%) no-repeat,
+    var(--opal-sheen),
+    var(--hw-bg);
+  background-size: 18% 100%, 100% 100%, 100% 100%;
+  background-position: -100% 0, 0 0, 0 0;
+  border: 1px solid var(--hw-line);
+  border-radius: 12px;
+  box-shadow: 0 2px 10px var(--hw-shadow);
+  animation: opal-glint 9s ease-in-out infinite;
+}
+
+:root[data-skin="opal"] :is(.card, .menu-card, .method-card, .ml-view):not(.hw *, .hw):nth-child(2n) { animation-delay: 1.5s; }
+:root[data-skin="opal"] :is(.card, .menu-card, .method-card, .ml-view):not(.hw *, .hw):nth-child(3n) { animation-delay: 3s; }
+:root[data-skin="opal"] :is(.menu-card, .method-card, .ml-view):not(.hw *):hover { box-shadow: 0 0 0 1px var(--hw-green), 0 0 18px var(--opal-glow); }
+:root[data-skin="opal"] :is(.method-card, .ml-view).is-active:not(.hw *) { background: var(--opal-sheen), var(--hw-box); border-color: transparent; box-shadow: 0 0 0 2px var(--hw-green), 0 0 18px var(--opal-glow); }
+
+:root[data-skin="opal"] .menu-card .menu-icon {
+  color: var(--opal-ink);
+  background: var(--opal-fire);
+  background-size: 200% 100%;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.55), 0 0 16px var(--opal-glow);
+  animation: opal-flow 7s linear infinite alternate;
+}
+
+:root[data-skin="opal"] :is(.infobar:not(.hw-bar), .tabs:not(.hw-tabs)) {
+  background: var(--opal-flecks), var(--hw-bar);
+  background-size: 240px 100%, auto;
+  animation: opal-drift 30s linear infinite;
+}
+
+:root[data-skin="opal"] :is(.panel-title:not(.hw *), .settings-group-title, .menu-card-title) {
+  font-weight: 700;
+  color: var(--hw-sel);
+  background: var(--opal-text);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: opal-flow 8s linear infinite alternate;
+}
+
+:root[data-skin="opal"] :is(.btn, .chip, .quiz-mode, .tabs button, .infobar .btn):not(.hw *, .hw-bar *) { border-radius: 999px; }
+:root[data-skin="opal"] :is(.btn, .chip, .quiz-mode):not(.hw *, .hw-bar *, .infobar *) { border-color: var(--hw-line); }
+:root[data-skin="opal"] :is(.btn, .chip, .quiz-mode):not(.hw *, .hw-bar *, .infobar *):hover { box-shadow: 0 0 10px var(--opal-glow); }
+:root[data-skin="opal"] :is(.select, .ml-sort, .text-input, .ml-search):not(.hw *) {
+  padding-left: 12px;
+  background-color: var(--hw-box);
+  border: 1px solid var(--hw-line);
+  border-radius: 999px;
+}
+
+:root[data-skin="opal"] :is(.select, .ml-sort, .text-input, .ml-search):not(.hw *):is(:hover, :focus-within) { border-color: var(--hw-green); box-shadow: 0 0 8px var(--opal-glow); }
+
+/* 選んだ所・主なボタン：虹色が流れる石 */
+:root[data-skin="opal"] :is(.chip.is-active, .quiz-mode.is-active, .tabs:not(.hw-tabs) button.is-active, .toggle.is-on, .btn-large, .btn-save, .btn-custom, .btn-play):not(.hw *, .hw-bar *) {
+  color: var(--opal-ink);
+  background: var(--opal-fire);
+  background-size: 200% 100%;
+  border-color: transparent;
+  box-shadow: 0 0 12px var(--opal-glow);
+  animation: opal-flow 6s linear infinite alternate;
+}
+
+:root[data-skin="opal"] .toggle.is-on:not(.hw *) span { background: #ffffff; }
+
+/* ── オパールの輝き（ゴールドと同じ光り方を、虹色で） ──
+   光の帯は水平（90deg）のグラデーションで描く（斜めにすると細い帯の端で透明になりきらず、四角く切れて見える）。
+   パネル・カード：縁が虹色に光り（背景の最後の1枚を border-box に描く）、光の筋が速めに横切り、まわりがぼんやり光る。
+   選んだ所・主なボタン：流れる虹色の上を白い光の筋が往復する（2枚の背景の位置を1つのアニメーションで動かす）。
+   再生ボタン：ゴールドと同じく斜めの光の筋が走る。見出し・アプリ名：虹色の文字に白い光が通る。メニューのカード：乗せると浮いて強く光る */
+:root[data-skin="opal"] :is(.hw .card, :is(.card, .menu-card, .method-card, .ml-view):not(.hw *, .hw)) {
+  background:
+    linear-gradient(90deg, transparent 0%, var(--opal-glint) 50%, transparent 100%) padding-box no-repeat,
+    var(--opal-facets-faint) padding-box,
+    var(--opal-sheen) padding-box,
+    linear-gradient(var(--hw-bg), var(--hw-bg)) padding-box,
+    var(--opal-fire) border-box;
+  background-size: 24% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+  background-position: -100% 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0;
+  border: 2px solid transparent;
+  box-shadow: var(--opal-halo), 0 2px 10px var(--hw-shadow);
+  animation: opal-card-glint 6s ease-in-out infinite;
+}
+
+:root[data-skin="opal"] .hw .custom-grid > .card { border: 2px solid transparent; }
+:root[data-skin="opal"] :is(.method-card, .ml-view).is-active:not(.hw *) {
+  background:
+    var(--opal-sheen) padding-box,
+    linear-gradient(var(--hw-box), var(--hw-box)) padding-box,
+    var(--opal-fire) border-box;
+  border: 2px solid transparent;
+  box-shadow: var(--opal-halo-lg);
+  animation: none;
+}
+
+/* 光が同時に走らないよう、並んだパネルは時間差を付ける */
+:root[data-skin="opal"] .hw .custom-grid > .card:nth-child(2) { animation-delay: 1.2s; }
+:root[data-skin="opal"] .hw .custom-grid > .card:nth-child(3) { animation-delay: 2.4s; }
+
+@keyframes opal-card-glint {
+  0%, 50% { background-position: -100% 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0; }
+  100%    { background-position: 200% 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0 0; }
+}
+
+/* メニューのカード：乗せると浮いて強く光る */
+:root[data-skin="opal"] .menu-card { transition: transform 0.25s, box-shadow 0.25s; }
+:root[data-skin="opal"] .menu-card:hover { transform: translateY(-3px); box-shadow: var(--opal-halo-lg), 0 10px 24px var(--hw-shadow); }
+
+/* 選んだ所・主なボタン・情報バーの再生ボタン：カットした虹色の宝石。カット面の照りの上を白い光の筋が往復し、虹色が流れる */
+:root[data-skin="opal"] :is(
+  .hw .pill.is-on, .hw .toggle.is-on, .mixer-power[aria-pressed="true"], [data-screen="custom"] .hw-tabs button.is-active, .hw .arranger-mode.is-edited, .hw-bar .btn-play,
+  :is(.chip.is-active, .quiz-mode.is-active, .tabs:not(.hw-tabs) button.is-active, .toggle.is-on, .btn-large, .btn-save, .btn-custom, .btn-play):not(.hw *, .hw-bar *),
+  .menu-card .menu-icon
+) {
+  color: var(--opal-ink);
+  font-weight: 700;
+  background:
+    linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.95) 50%, transparent 100%) no-repeat,
+    var(--opal-facets),
+    var(--opal-fire);
+  background-size: 30% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 100% 100%, 200% 100%;
+  background-position: -100% 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0% 50%;
+  border-color: rgba(255, 255, 255, 0.7);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.55), var(--opal-halo);
+  animation: opal-fire-glint 3.2s ease-in-out infinite alternate;
+}
+
+@keyframes opal-fire-glint {
+  0%, 35% { background-position: -100% 0, 0 0, 0 0, 0 0, 0 0, 0 0, 0% 50%; }
+  100%    { background-position: 200% 0, 0 0, 0 0, 0 0, 0 0, 0 0, 100% 50%; }
+}
+
+/* メニューのアイコン：カットした宝石の形（多角形）。光は形に沿って drop-shadow で付ける */
+:root[data-skin="opal"] .menu-card .menu-icon {
+  border-radius: 0;
+  clip-path: polygon(30% 2%, 72% 0, 98% 28%, 100% 70%, 74% 98%, 28% 100%, 2% 74%, 0 30%);
+  box-shadow: none;
+}
+
+:root[data-skin="opal"] .menu-card .menu-icon svg { filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.7)); }
+
+/* 再生ボタン（情報バー）：斜めの光の筋が走る */
+[data-skin="opal"] .hw-bar .btn-play {
+  position: relative;
+  overflow: hidden;
+  font-weight: 800;
+}
+
+[data-skin="opal"] .hw-bar .btn-play::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -60%;
+  width: 40%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.85), transparent);
+  transform: skewX(-20deg);
+  animation: opal-sweep 3.4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes opal-sweep {
+  0%, 55% { left: -60%; }
+  100%    { left: 130%; }
+}
+
+/* 見出し・アプリ名：虹色の文字に白い光が通る */
+:root[data-skin="opal"] :is(.hw .panel-title, .panel-title:not(.hw *), .settings-group-title, .menu-card-title) {
+  background:
+    linear-gradient(100deg, transparent 40%, rgba(255, 255, 255, 0.95) 50%, transparent 60%) no-repeat,
+    var(--opal-text);
+  background-size: 250% 100%, 200% 100%;
+  background-position: 120% 0, 0% 50%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: opal-text-glint 5s ease-in-out infinite;
+}
+
+@keyframes opal-text-glint {
+  0%, 30% { background-position: 120% 0, 0% 50%; }
+  70%     { background-position: -20% 0, 60% 50%; }
+  100%    { background-position: -20% 0, 100% 50%; }
+}
+
+:root[data-skin="opal"] .app-title {
+  background:
+    linear-gradient(100deg, transparent 40%, #ffffff 50%, transparent 60%) no-repeat,
+    var(--opal-fire);
+  background-size: 250% 100%, 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 0 6px var(--opal-glow));
+  animation: opal-text-glint 4s ease-in-out infinite;
+}
+
+/* ノブ：真上から見たカットした宝石。扇形の面ごとに色を変え（回すと色が移る）、1つおきに明暗を付け、中央の平らな面（テーブル）が白く光る */
+[data-skin="opal"] .hw .knob-cap {
+  background:
+    radial-gradient(circle at 46% 40%, rgba(255, 255, 255, 0.95) 0 14%, rgba(255, 255, 255, 0.4) 15% 30%, transparent 31%),
+    repeating-conic-gradient(from 0deg, rgba(255, 255, 255, 0.32) 0 22.5deg, rgba(40, 0, 80, 0.12) 22.5deg 45deg),
+    conic-gradient(from 0deg, #ff4fd8 0 45deg, #ff7ab8 45deg 90deg, #ffe95a 90deg 135deg, #d4ff4a 135deg 180deg, #4dff8a 180deg 225deg, #3ff0ff 225deg 270deg, #5ec8ff 270deg 315deg, #ff4fd8 315deg 360deg);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.8), var(--opal-halo);
+}
+
+[data-skin="opal"] .hw .knob-pointer { background: var(--opal-ink); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.7); }
+
+/* アレンジャーのブロック：パートの色にカット面の照り、まわりに淡い虹色の光 */
+[data-skin="opal"] .hw .arr-block {
+  background-image: var(--opal-facets);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.65), -3px 0 8px rgba(255, 79, 216, 0.25), 3px 0 8px rgba(63, 240, 255, 0.25);
+}
+
+/* フェーダー：虹色の宝石の柱 */
+[data-skin="opal"] .mixer-ch .fader-fill {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.55) 0 35%, transparent 35% 65%, rgba(40, 0, 80, 0.12) 65%), linear-gradient(0deg, #ff4fd8, #ffe95a 30%, #4dff8a 60%, #3ff0ff);
+  box-shadow: var(--opal-halo);
+}
+
+[data-skin="opal"] .mixer-ch .fader-cap { background: var(--opal-facets), var(--opal-fire); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.8), var(--opal-halo); }
+
+/* 動きを減らす設定では、遊色・光・帯の粒を止める */
+@media (prefers-reduced-motion: reduce) {
+  [data-skin="opal"] :is(.card, .menu-card, .method-card, .ml-view, .menu-icon, .panel-title, .settings-group-title, .menu-card-title,
+    .app-header, .app-title, .hw-bar, .hw-tabs, .arr-ruler, .mixer-ch-head, .infobar, .tabs,
+    .pill, .btn, .chip, .quiz-mode, .toggle, .mixer-power, .arranger-mode, .tabs button, .hw-tabs button) { animation: none !important; }
+  [data-skin="opal"] .hw-bar .btn-play::after { display: none; }
+  [data-skin="opal"] .menu-card:hover { transform: none; }
+}
+
 /* ── デフォルトスキン（<html data-skin="default">） ──────────────
    メニュー・シンプルモード・ミュージックリストと同じ見た目（白いカード、角丸、枠線、カスタムモードの紫のアクセント）。
    トークンはアプリ共通のトークンを指すので、ライト／ダークの切り替えにそのまま追従する */

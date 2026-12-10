@@ -86,7 +86,7 @@ src/ui/
   TypingKeys.ts           タイピングピアノのキーの割り当て（TYPING_KEYMAP。ピアノロールの鍵盤入力と grow の試し弾きで共通）
   CustomMore.ts           カスタムモードの設定タブの「もっと調整」（標準のままでも鳴る項目を畳む欄。変更の数・変えた項目の印・欄ごとに標準に戻す・開閉の保存）
   Preferences.ts          端末ごとの設定（音名の表記 toniq.noteNames・ループ再生 toniq.loop・ドラムの音源 toniq.drumSource・テスト中の機能 toniq.test.*）の保存・読み込み
-  Theme.ts                ライト／ダーク／OS に合わせるの切り替え（設定画面、<html data-theme>、localStorage の toniq.theme）と、アプリ全体のスキン（デフォルト／フラット／ポップ／ゴールド／植物。設定画面で選ぶ。<html data-skin>、toniq.skin）
+  Theme.ts                ライト／ダーク／OS に合わせるの切り替え（設定画面、<html data-theme>、localStorage の toniq.theme）と、アプリ全体のスキン（デフォルト／フラット／ポップ／ゴールド／植物／オパール。設定画面で選ぶ。<html data-skin>、toniq.skin）
   SkinDecor.ts            スキンの飾り（植物 = 再生した時間だけ育つ、すべての画面の端のつる（toniq.plantGrowth）。syncSkinDecor は Theme.ts がスキンを当てるたびに呼ぶ）
   styles.css              デザイントークン（ライト＋ダーク）と共通スタイル
 src/quiz/               音楽クイズ
@@ -157,7 +157,7 @@ src/engine/
 - `chord_progressions.json` には実音（`Am`, `F` など）を書かず、ディグリー（`Im`, `bVI`, `IV` …）＋ `type` ＋ `inversion` ＋ `base_scale` で記述する。
 - 実音への変換はキーが確定した再生・書き出し時点で `resolveChord(degree, type, inversion, key, scale, octave)`（`src/data/degree_resolver.ts`）を通して行う。各 Player や Generator で独自に音名を計算しない。
 - 新しいディグリーやスケールを使う場合は、`degree_resolver.ts` の `SCALE_INTERVALS`（必要なら `CHORD_INTERVALS`）にも追加する。未定義だと実行時に例外になる。スケールを追加するときは、同じファイルの `SCALE_TONES`（メロディの基本の5音 `core` と外す2音 `accent`。メジャー系は 4・7 番目、マイナー系は 2・6 番目を外す）、`format.ts` の `SCALE_LABELS`（表示名）、`Glossary.ts` の `TERMS`（`scale.<スケール>`）にも追加し、`chord_progressions.json` にそのスケールの進行を同じ長さで2つ以上足す（カスタムモードの選択肢は進行DBにあるスケールだけ）。`SCALE_TONES` にない場合、メロディは minor として生成される。
-- メロディはコード構成音を見ずに、スケールの基本の5音で作ってから1小節に数回外す（`accentsPerBar`）。同じ音の連続は3回まで許す。テクノは `melody_params.json` の `pitchLimit`（2）で使う音を2音に絞る。詳しくは docs/generation.md。
+- メロディはコード構成音を見ずに、スケールの基本の5音で作ってから1小節に数回外す（`accentsPerBar`。Aメロはサビより1回少ない）。サビは最後に最高音を外す音にする（約半分のサビで置ける。`placePeakAccent`）。同じ音の連続は3回まで許す。テクノは `melody_params.json` の `pitchLimit`（2）で使う音を2音に絞る。詳しくは docs/generation.md。
 - キー変更は `AppState.key` を変えて再ロードするだけで済む状態を保つ。
 
 ### 3. 状態は AppState.ts で一元管理する
@@ -238,14 +238,15 @@ src/engine/
 - `AppState.songId` は今の曲がリストのどの曲か（`null` = 未保存）。リストから開いた・保存した曲は「上書き保存」になり、シンプルモードで生成し直すと `null` に戻って新しい曲として保存される。リストで再生・開くと、その曲を今の曲として読み込む（保存していない変更があれば確認する。変更の判定は `hasUnsavedChanges`（`SongLibrary.ts`）で、保存・読み込み・新規作成・起動のときの内容と比べる。ウィンドウを閉じるときも `beforeunload`＋Electron の `will-prevent-unload` で確かめる。docs/ui.md）。 ミュージックリストの曲の行には「編集」ボタン（`data-action="open"`。曲のモードで開く）を出す（以前は ⋮ メニューの中にあって気づきにくかったため。曲名のダブルクリックでも開く）。⋮ メニューは名前の変更・WAV / MP3 / MIDI で書き出す（その曲を今の曲として読み込んでから書き出す）・削除。
 - 両モードの情報バーの「＋ 新規作成」は、実行する前にいつもダイアログ（`askChoice`）で今の曲の編集内容が消えることを知らせ（保存していない変更があれば「保存してから新規作成」も選べる。`MusicListScreen.ts` の `confirmNewSong`）、そのあと再生を止めて `newSong()`（`SongLibrary.ts`）で曲の内容（`SONG_FIELDS`）を `defaultState` に戻し、`songId` を `null` にする。モードはそのまま、シンプルモードは設定画面（`generated: false`）に戻る。パターンは起動時と同じく初期のジャンル・雰囲気で決め直す（メロディは空にする）。
 - 配色は選び方を `AppState.themeMode`（`light` / `dark` / `system` = OS に合わせる）、実際の配色を `AppState.theme` に置き、`Theme.ts` が `<html data-theme>` に反映して localStorage の `toniq.theme` に保存する（未保存か `system` なら OS の設定に合わせ、OS の配色が変わったら追従する。配色は設定画面だけで選ぶ（ヘッダーの切り替えボタンは廃止した）。曲の内容ではないので `SONG_FIELDS` には入れない）。`index.html` の `<head>` でも同じキーを読んで描画前に `data-theme` を付ける。
-- スキン（`AppState.skin`。UI 表示名は デフォルト／フラット／ポップ／ゴールド／植物）はアプリ全体（すべての画面）に当たる（カスタムモードの部品は形も変わる）：
-  - `"default"` = 標準の見た目（初期値）、`"flat"` = フラットなプラグイン風、`"pop"` = クリーム色の地に色分けしたグルーヴボックス風、`"gold"` = 面・帯・ボタン・ブロックまですべて輝く黄金（ライト = 明るい純金、ダーク = アンティークゴールド。金の色 `--gold-*`・グラデーション `--gold-metal` など・パートの色は金の種類 `--au-*`。見出し・ボタン・カードに光が走る。すべての画面で輝かせ、`prefers-reduced-motion` では止める）、`"plant"` = 曲を再生した時間だけ画面の端のつるが伸び、葉が茂って花が咲く（`SkinDecor.ts`。育ち具合は端末ごとに localStorage の `toniq.plantGrowth`）。docs/ui.md。
+- スキン（`AppState.skin`。UI 表示名は デフォルト／フラット／ポップ／ゴールド／植物／オパール）はアプリ全体（すべての画面）に当たる（カスタムモードの部品は形も変わる）：
+  - `"default"` = 標準の見た目（初期値）、`"flat"` = フラットなプラグイン風、`"pop"` = クリーム色の地に色分けしたグルーヴボックス風、`"gold"` = 面・帯・ボタン・ブロックまですべて輝く黄金（ライト = 明るい純金、ダーク = アンティークゴールド。金の色 `--gold-*`・グラデーション `--gold-metal` など・パートの色は金の種類 `--au-*`。見出し・ボタン・カードに光が走る。すべての画面で輝かせ、`prefers-reduced-motion` では止める）、`"plant"` = 曲を再生した時間だけ画面の端のつるが伸び、葉が茂って花が咲く（`SkinDecor.ts`。育ち具合は端末ごとに localStorage の `toniq.plantGrowth`）、`"opal"` = 輝く虹色の石（カットした虹色の宝石がモチーフ。あざやかな虹色 `--opal-fire`・カット面 `--opal-facets`・虹色の光 `--opal-halo`、ブラックオパールの帯、選んだ所・ボタン・ノブ・メニューのアイコンはカットした宝石。ゴールドと同じく、縁が虹色に光り、パネル・ボタン・見出しに光の筋が走る）。docs/ui.md。
   - 選ぶのは設定画面の「スキン」だけ。`Theme.ts` が `<html data-skin>` に反映し、localStorage の `toniq.skin` に保存する（`SONG_FIELDS` には入れない。`<head>` でも描画前に付ける）。旧名の `plugin` は `flat` として読み、削除したスキン（スタジオ・雪・桜・紅葉など）はデフォルトになる。
   - `styles.css` の `:root`（ライト）／`:root[data-theme="dark"]` の `--hw-*` などの値と、`.hw …` の無印のスタイルはフラットスキン。ほかのスキンは後ろでトークンと形を上書きする。
   - 全画面に当てる：デフォルト以外のスキンでは `:root:not([data-skin="default"])` がアプリ共通のトークン（`--bg` / `--surface` / `--border` / `--text` など）をスキンの `--hw-*` に向け、ヘッダーをスキンの帯の色にする。ほかの画面のカードの面は `--skin-surface`（スキンごとに入れる）。画面ごとの色（`--simple` / `--custom` / `--list` / `--quiz`）はそのまま。
+  - ほかの画面の部品もカスタムモードと同じ形にする（フラット・ポップ・植物・オパール）：情報バー = `.hw-bar`、タブ = `.hw-tabs`、カード = `.hw .card`、見出し = `.hw .panel-title`、ボタン = `.hw .btn`、チップ = `.hw .pill`、ドロップダウン・入力欄 = `.hw .select`、スイッチ = `.hw .toggle` と同じ形・色（フラットの形のあとにスキンごとの上書き）。カスタムモードの部品の形を変えたら、`styles.css` の「カスタムモード以外の画面も、カスタムモードの部品と同じ形にする」も合わせる。ゴールドは自分で全画面を塗るので対象外。
   - デフォルトスキンは逆に `:root[data-skin="default"]` で `--hw-*` をアプリ共通のトークンに向けるので、ライト／ダークにそのまま追従する（全画面の指定の対象にしない。循環しないように）。形（カード・下線のタブ・枠付きのセレクトなど）は `[data-skin="default"] …` で戻す。
   - ポップスキンは `:root[data-skin="pop"]` のトークンに加え、モジュールの色 `--mod`（設定タブの列・アレンジャーごと）とパートの色 `--part`（`--pop-*`。アレンジャーのブロック）で塗り分け、色の上の文字は白にする。
-  - スキンを足すときは `--hw-*` などのトークンと `--skin-surface` を、ライト・ダークの両方に入れる。トークンを足すときはフラット（ライト／ダーク）・デフォルト・ポップ・ゴールド・植物の各スキンに値を入れる。
+  - スキンを足すときは `--hw-*` などのトークンと `--skin-surface` を、ライト・ダークの両方に入れる。トークンを足すときはフラット（ライト／ダーク）・デフォルト・ポップ・ゴールド・植物・オパールの各スキンに値を入れる。
 - ドロップダウン（`<select>`）は `appearance: base-select`（customizable select）でリストをページの中に描く（`styles.css` の末尾）。Electron（Windows）ではネイティブのリスト（OS の別ウィンドウ）が再生の有無に関係なく 30 秒ほど開かないことがあったため（Chrome では起きない）。各スキンの `.hw .select` などが `appearance` を上書きするので、そこだけ `!important`。▾ を背景で描いているセレクトはブラウザの ▾（`::picker-icon`）を消す。リストの色は `::picker(select)` と `option` にトークンで付ける。
 - `styles.css` では色を直書きせず、`:root` のトークン（`var(--…)`）を使う。トークンを足すときは `:root[data-theme="dark"]` にもダーク用の値を足す。例外はパートの識別色（`.arr-*` / `.dot-*` のパステル）とアクセント色の上の白文字・クイズの黒鍵で、どちらのテーマでも同じ色を使う。
 - カスタムモードの設定タブ・アレンジャータブ（`.hw`）と情報バー（`.hw-bar`）とタブ（`.hw-tabs`）はスキンで見た目が変わる。フラットスキンの形はシンセサイザーのプラグイン風（区切り線で仕切ったフラットなグレーの面、白いノブと細い色の弧、下線付きのドロップダウン、グレーの値の箱、情報バー・タブ・小節の目盛りは黒い帯、選択中はオレンジの枠）。色は `--hw-*` / `--knob-*` / `--slider-*` / `--track-*` のトークンを使う。BPM はノブ、コード進行・ドラムパターンは ◀▶ で切り替え（`Controls.ts`）。AppState から range の値を書き換えたら `syncControls()` で見た目をそろえる。
