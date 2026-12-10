@@ -118,15 +118,21 @@ opt ファイル名を決めた
   L17 -> L14 : 保存する() : void
   activate L14
   deactivate L14
-  L17 -> L2 : フォルダを開くか確認する() : void
-  activate L2
-  deactivate L2
-  opt OK
-    L1 -> L2 : OK を押下する() : void
+  alt 保存できた
+    L17 -> L2 : フォルダを開くか確認する() : void
     activate L2
-    L2 -> L17 : ファイルをフォルダで表示する() : void
-    activate L17
-    deactivate L17
+    deactivate L2
+    opt OK
+      L1 -> L2 : OK を押下する() : void
+      activate L2
+      L2 -> L17 : ファイルをフォルダで表示する() : void
+      activate L17
+      deactivate L17
+      deactivate L2
+    end
+  else 保存できなかった
+    L17 -> L2 : 失敗と理由を通知する() : void
+    activate L2
     deactivate L2
   end
   deactivate L17
