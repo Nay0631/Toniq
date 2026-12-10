@@ -115,7 +115,7 @@ describe("基本の5音と外す音", () => {
   const degree = (midi: number, key: string) => ((midi - NOTE_INDEX[key]) % 12 + 12) % 12;
   const free = GENRES.filter(g => !params[g].pitchLimit);
 
-  it.each(free)("%s：基本の5音で作り、音が3つ以上の小節はほぼ必ず外す音（accent）を1つ以上入れる", genre => {
+  it.each(free)("%s：基本の5音で作り、サビは音が3つ以上・Aメロは4つ以上の小節にほぼ必ず外す音（accent）を1つ以上入れる", genre => {
     let bars = 0, withAccent = 0;
     let seed = 1;
     for (const prog of chords.filter(c => c.genre.includes(genre))) {
@@ -129,7 +129,7 @@ describe("基本の5音と外す音", () => {
         // 終止のある最後の小節は数えない
         for (let bar = 0; bar < prog.length_bars - 1; bar++) {
           const inBar = played.filter(n => Math.floor(n.start / 16) === bar);
-          if (inBar.length < 3) continue;
+          if (inBar.length < (section === "B" ? 3 : 4)) continue;  // Aメロはサビより1回少ない（音が3つまでの小節は外さない）
           bars++;
           if (inBar.some(n => accents.includes(degree(n.midi, key)))) withAccent++;
         }
@@ -138,8 +138,44 @@ describe("基本の5音と外す音", () => {
     if (bars > 0) expect(withAccent / bars, `${genre} ${withAccent}/${bars}`).toBeGreaterThan(0.95);
   });
 
-  it("1小節で外す回数は小節の音の数で決める", () => {
-    expect([1, 2, 3, 4, 7, 8].map(accentsPerBar)).toEqual([0, 1, 1, 2, 2, 3]);
+  // ジャンル・進行ごとに Aメロ・サビを作り、外した音の割合と、最高音が外した音1つになったメロディの数を数える
+  function accentStats() {
+    const stat = { A: { notes: 0, accents: 0, melodies: 0, peaks: 0 }, B: { notes: 0, accents: 0, melodies: 0, peaks: 0 } };
+    let seed = 1;
+    for (const genre of free) {
+      for (const prog of chords.filter(c => c.genre.includes(genre))) {
+        const accents = Object.keys(SCALE_TONES[prog.base_scale].accent).map(Number);
+        if (accents.length === 0) continue;
+        for (const section of ["A", "B"] as const) {
+          const key = ["C", "F#", "A"][seed % 3];
+          const played = sounding(withSeed(seed++, () => generateMelody(prog, key, genre, { section })));
+          const top = Math.max(...played.map(n => n.midi));
+          const s = stat[section];
+          s.notes += played.length;
+          s.accents += played.filter(n => accents.includes(degree(n.midi, key))).length;
+          s.melodies++;
+          if (accents.includes(degree(top, key)) && played.filter(n => n.midi === top).length === 1) s.peaks++;
+        }
+      }
+    }
+    return stat;
+  }
+
+  it("約半分のサビで最高音が外す音（accent）1つになる（Aメロでは最高音を外す音にしない）", () => {
+    const { A, B } = accentStats();
+    expect(B.peaks / B.melodies, `${B.peaks}/${B.melodies}`).toBeGreaterThan(0.4);
+    expect(B.peaks / B.melodies, `${B.peaks}/${B.melodies}`).toBeLessThan(0.6);
+    expect(A.peaks / A.melodies, `${A.peaks}/${A.melodies}`).toBeLessThan(0.3);
+  });
+
+  it("Aメロはサビより外す音（accent）が少ない", () => {
+    const { A, B } = accentStats();
+    expect(A.accents / A.notes).toBeLessThan(B.accents / B.notes * 0.75);
+  });
+
+  it("1小節で外す回数は小節の音の数で決め、Aメロはサビより1回少ない", () => {
+    expect([1, 2, 3, 4, 7, 8].map(n => accentsPerBar(n))).toEqual([0, 1, 1, 2, 2, 3]);
+    expect([1, 2, 3, 4, 7, 8].map(n => accentsPerBar(n, "A"))).toEqual([0, 0, 0, 1, 1, 2]);
   });
 
   it("同じ音の連続も使う", () => {

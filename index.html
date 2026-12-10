@@ -16,8 +16,8 @@
       document.documentElement.dataset.theme = t;
       var skin = null;
       try { skin = localStorage.getItem("toniq.skin"); } catch (e) {}
-      // 旧名（plugin / daw）は新しい名前に読み替える。未保存ならデフォルト
-      var skins = { "default": "default", flat: "flat", studio: "studio", pop: "pop", plugin: "flat", daw: "studio" };
+      // 旧名（plugin）は新しい名前に読み替える。未保存・削除したスキンならデフォルト
+      var skins = { "default": "default", flat: "flat", pop: "pop", gold: "gold", plant: "plant", opal: "opal", plugin: "flat" };
       document.documentElement.dataset.skin = (skin && skins[skin]) || "default";
       // 用語のツールチップの ON/OFF（キーは src/ui/Glossary.ts と同じ。OFF なら下線を出さない）
       var tips = null;
@@ -472,6 +472,7 @@
               <span class="form-label" data-term="chorus">サビ</span>
               <div class="select-with-btn">
                 <select class="select" id="c-chorus" aria-label="サビの進行"></select>
+                <button class="btn btn-small" id="c-chorus-preview" title="サビの進行を1周鳴らします">▷ 試聴</button>
               </div>
             </div>
 
@@ -853,14 +854,16 @@
 
           <div class="settings-row">
             <div class="settings-text">
-              <div class="settings-label">カスタムモードのスキン</div>
+              <div class="settings-label">スキン</div>
               <div class="settings-desc" id="settings-skin-desc"></div>
             </div>
-            <div class="chips settings-options" role="radiogroup" aria-label="カスタムモードのスキン">
+            <div class="chips settings-options" role="radiogroup" aria-label="スキン">
               <button class="chip" role="radio" data-settings-skin="default">デフォルト</button>
               <button class="chip" role="radio" data-settings-skin="flat">フラット</button>
-              <button class="chip" role="radio" data-settings-skin="studio">スタジオ</button>
               <button class="chip" role="radio" data-settings-skin="pop">ポップ</button>
+              <button class="chip" role="radio" data-settings-skin="gold">ゴールド</button>
+              <button class="chip" role="radio" data-settings-skin="plant">植物</button>
+              <button class="chip" role="radio" data-settings-skin="opal">オパール</button>
             </div>
           </div>
 
@@ -1060,7 +1063,6 @@
             <summary>試聴できるもの</summary>
             <ul>
               <li>シンプルモード：ジャンルの下の「▷ ○○ のサンプルを聴く」で、そのジャンルの雰囲気を 15 秒ほど確かめられます（今の曲は変わりません）。</li>
-              <li>シンプルモード：ジャンルの下の「▷ ○○ のサンプルを聴く」で、そのジャンルの雰囲気を確かめられます（今の曲は変わりません）。</li>
               <li>カスタムモード：「スケール・キー」の「▷ 試聴」でスケールの響き、「FX / SE」の「▷ 試聴」で効果音を確かめられます。コードの音色や grow の音作りのプリセットを選び直すと、その音が1音鳴ります（曲の再生中は鳴らさず、鳴っている曲の音がすぐ変わります）。grow のプリセットの一覧は、選んでいるプリセットをもう一度押すと聴き直せ、<kbd>←</kbd><kbd>→</kbd> で前後のプリセットへ送れます。</li>
               <li>カスタムモードの設定タブ・アレンジャータブでは、ピアノロールと同じキー（<kbd>Z</kbd>〜<kbd>/</kbd>・<kbd>Q</kbd>〜<kbd>]</kbd> の段が白鍵、その上の段が黒鍵）で、grow の音作りの「対象」のパートの音色を試し弾きできます。押している間だけ鳴り、<kbd>↓</kbd> / <kbd>↑</kbd> でオクターブを変えられます（曲の再生中も鳴ります）。</li>
             </ul>

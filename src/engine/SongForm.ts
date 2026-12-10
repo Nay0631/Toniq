@@ -5,7 +5,7 @@ import {
   timeToUnits, durationToUnits, unitsToTime, unitsToDuration,
 } from "./MelodyGenerator";
 import { defaultSections, isArrangementBypassed, isArrangedAt, LAYERS } from "./LoopArranger";
-import { NOTE_INDEX, scaleSemitones } from "../data/degree_resolver";
+import { NOTE_INDEX, scaleTriad } from "../data/degree_resolver";
 import { unitsPerBar } from "./Meter";
 
 // 曲の構成：セクション（Aメロ／サビ）・エンディング・ドラムのフィルの位置。
@@ -44,9 +44,16 @@ export function getSections(): Section[] {
   return base.map((section, i) => s.sections?.[i] ?? section);
 }
 
+// サビの進行の試聴中か（Playback.preview("chorus")。試聴中だけ、コード進行1周の代わりにサビの進行1周を使う）
+let chorusPreview = false;
+
+export function setChorusPreview(on: boolean): void {
+  chorusPreview = on;
+}
+
 // 曲の小節（0 始まり）のセクション
 export function sectionAt(bar: number): Section {
-  if (isArrangementBypassed()) return "A";
+  if (isArrangementBypassed()) return chorusPreview ? "B" : "A";
   return getSections()[Math.floor(bar / loopBars())] ?? "A";
 }
 
@@ -65,11 +72,6 @@ export function loopKeyShifts(sections: Section[] = getSections()): number[] {
   return sections.map((_, i) => i >= start ? s.modulation : 0);
 }
 
-// 曲の小節（0 始まり）の転調の量（半音）
-export function keyShiftAt(bar: number): number {
-  return loopKeyShifts()[Math.floor(bar / loopBars())] ?? 0;
-}
-
 // ===== エンディング =====
 
 // エンディングの小節（0 始まり。曲の最後の小節）。使わないとき・試聴中は null
@@ -83,8 +85,8 @@ export function endingBar(): number | null {
 // ブルースは短3度のスケールだが、セブンスの I7 の上で鳴らすのがふつうなので、進行の主和音に合わせる
 // （I7 なら I7、マイナーブルースの Im7 なら Im）
 function tonicChord(base: ChordProgression): Pick<ChordDegree, "degree" | "type"> {
-  const scale = new Set(scaleSemitones(base.base_scale));
-  if (!scale.has(3)) return { degree: "I", type: scale.has(7) ? "major" : "aug" };
+  const [, third, fifth] = scaleTriad(base.base_scale);
+  if (third === 4) return { degree: "I", type: fifth === 7 ? "major" : "aug" };
   const tonic = base.progression.find(c => c.degree === "I" || c.degree === "Im");
   return { degree: "I", type: tonic?.type.startsWith("dom") ? "dom7" : "minor" };
 }
@@ -93,12 +95,12 @@ function tonicChord(base: ChordProgression): Pick<ChordDegree, "degree" | "type"
 
 // 曲全体のコードの並び。周回ごとにセクションの進行（Aメロ／サビ）を並べ、
 // エンディングを使うなら最後の小節を主和音（全音符1つ）にする。転調している周回のコードには keyShift を付ける
-// （各パートは chordKey でずらしたキーで鳴らす）。試聴中はコード進行1周のまま
+// （各パートは chordKey でずらしたキーで鳴らす）。試聴中はコード進行1周のまま（サビの進行の試聴ならサビの進行1周）
 export function songProgression(): ChordProgression | null {
   const s = getState();
   const base = s.chordPattern;
   if (!base) return null;
-  if (isArrangementBypassed()) return base;
+  if (isArrangementBypassed()) return chorusPreview ? chorusProgression() ?? base : base;
 
   const chorus   = chorusProgression() ?? base;
   const L        = base.length_bars;
