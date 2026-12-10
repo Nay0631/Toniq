@@ -4,12 +4,15 @@ mainframe **pkg**
 
 class "設定画面" as B1 <<boundary>> {
   {method} <U+002B> スキンを押下する() : void
-}
-class "カスタムモード画面" as B2 <<boundary>> {
-  {method} <U+002B> カスタムモードの見た目を変える() : void
+  {method} <U+002B> すべての画面の見た目を変え、説明を表示する() : void
+  {method} <U+002B> つるを育ち具合まで伸ばす() : void
+  {method} <U+002B> つるを伸ばし、葉・花を開く() : void
 }
 class "見た目設定" as C1 <<control>> {
   {method} <U+002B> スキンを選ぶ() : void
+}
+class "再生" as C2 <<control>> {
+  {method} <U+002B> 再生しているかを確かめる() : void
 }
 class "アプリの状態" as E1 <<entity>> {
   {field} <U+002B> スキン
@@ -17,12 +20,16 @@ class "アプリの状態" as E1 <<entity>> {
 }
 class "端末の設定データ" as E2 <<entity>> {
   {field} <U+002B> スキン
+  {field} <U+002B> 植物の育ち具合
   {method} <U+002B> スキンを保存する() : void
+  {method} <U+002B> 植物の育ち具合を取得する() : void
+  {method} <U+002B> 植物の育ち具合を保存する() : void
 }
 
 B1 --> C1
 C1 --> E1
 C1 --> E2
-C1 --> B2
+C1 --> C2
+C1 --> B1
 
 @enduml

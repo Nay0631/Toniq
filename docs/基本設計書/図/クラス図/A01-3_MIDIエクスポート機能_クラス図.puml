@@ -5,16 +5,19 @@ mainframe **pkg**
 class "シンプルモード画面" as B1 <<boundary>> {
   {method} <U+002B> MIDIで書き出すボタンを押下する() : void
   {method} <U+002B> フォルダを開くか確認する() : void
+  {method} <U+002B> 失敗と理由を通知する() : void
   {method} <U+002B> OK を押下する() : void
 }
 class "カスタムモード画面" as B2 <<boundary>> {
   {method} <U+002B> MIDI ボタンを押下する() : void
   {method} <U+002B> フォルダを開くか確認する() : void
+  {method} <U+002B> 失敗と理由を通知する() : void
   {method} <U+002B> OK を押下する() : void
 }
 class "ミュージックリスト画面" as B5 <<boundary>> {
   {method} <U+002B> 曲のメニューの「MIDI で書き出す」を押下する() : void
   {method} <U+002B> フォルダを開くか確認する() : void
+  {method} <U+002B> 失敗と理由を通知する() : void
   {method} <U+002B> OK を押下する() : void
   {method} <U+002B> 書き出したファイルの一覧を読み直す() : void
 }
