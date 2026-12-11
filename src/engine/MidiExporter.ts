@@ -115,12 +115,12 @@ function buildMidi(): Midi | null {
   // ループの頭からの位置で並んだ音を、曲の長さまで周回させて置く（鳴らない小節・曲の終わりより後は除く）
   function addLooped(
     track: Track, part: LayerName,
-    notes: { beats: number; length: number; midi: number; velocity: number }[],
+    notes: { beats: number; length: number; midi: number; velocity: number; when?: (start: number) => boolean }[],
   ): void {
     for (let loop = 0; loop * loopBeats < totalBeats; loop++) {
       for (const n of notes) {
         const start = loop * loopBeats + n.beats;
-        if (start >= totalBeats || !arranged(part, start)) continue;
+        if (start >= totalBeats || !arranged(part, start) || (n.when && !n.when(start))) continue;
         const length = Math.min(n.length, totalBeats - start);
         track.addNote({
           midi:          n.midi,
@@ -160,8 +160,14 @@ function buildMidi(): Midi | null {
   // ===== コード（コードのリズムとボイシングは ChordPlayer と共通） =====
   const chordTrack = addTrack("chord");
   if (chordTrack) {
-    addLooped(chordTrack, "chord", chordEvents(progression, key).flatMap(h =>
-      h.notes.map(note => ({ beats: h.sixteenth / UNIT, length: h.length / UNIT, midi: noteToMidi(note), velocity: h.velocity }))));
+    // ベースが鳴っている所はルートを抜いた音（ChordPlayer と同じ）
+    const bassAt = (start: number) => arranged("bass", start);
+    addLooped(chordTrack, "chord", chordEvents(progression, key).flatMap(h => [
+      ...h.notes.map(note => ({ beats: h.sixteenth / UNIT, length: h.length / UNIT, midi: noteToMidi(note), velocity: h.velocity,
+        when: (start: number) => !bassAt(start) })),
+      ...h.rootless.map(note => ({ beats: h.sixteenth / UNIT, length: h.length / UNIT, midi: noteToMidi(note), velocity: h.velocity,
+        when: bassAt })),
+    ]));
   }
 
   // ===== パッド（開離配置。PadPlayer と共通） =====

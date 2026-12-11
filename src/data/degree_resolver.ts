@@ -51,7 +51,7 @@ const SCALE_INTERVALS: Record<string, Record<string, number>> = {
 // core:   基本の5音。メロディは基本的にこの5音で作る。
 //         メジャー系（major / mixolydian）はスケールの 1・2・3・5・6 番目（メジャーペンタトニックの形）、
 //         マイナー系はスケールの 1・3・4・5・7 番目（マイナーペンタトニックの形）
-// accent: 残りの2音 → 次に進む先（どちらも主音からの半音数）。メロディは1小節に数回この音で外す。
+// accent: 残りの2音 → 次に進む先（どちらも主音からの半音数）。メロディはロングトーン・最高音でこの音を使う（外す）。
 //         メジャー系は 4・7 番目、マイナー系は 2・6 番目。外した音の次は進む先へ順次進行する
 export interface ScaleTones {
   core:   number[];
@@ -243,24 +243,39 @@ function melodyConflict(notes: number[], melody: VoicingMelodyNote[], start: num
   return cost;
 }
 
+// 和音から音を間引く（ボイシングの前に使う。notes は resolveChord の並び＝CHORD_INTERVALS の並び）。
+// - テンション（9th など1オクターブを超える音）があるコードは完全5度を抜く（音が濁らず、各音がはっきり聞こえる）
+// - rootless なら、4音以上残るコードのルートを抜く（ルートはベースに任せる。三和音は薄くなるので抜かない）
+// 減5度・増5度（dim・aug など）は響きを決める音なので抜かない。3音より少なくはしない
+export function thinChord(type: string, notes: number[], rootless: boolean): number[] {
+  const intervals = CHORD_INTERVALS[type];
+  if (!intervals || intervals.length !== notes.length) return notes;
+  let kept = intervals.map((interval, i) => ({ interval, note: notes[i] }));
+  if (intervals.some((i) => i > 12) && kept.length > 3) kept = kept.filter((k) => k.interval !== 7);
+  if (rootless && kept.length >= 4) kept = kept.filter((k) => k.interval !== 0);
+  return kept.map((k) => k.note);
+}
+
 // コード進行の各コードの転回形を、進行全体で動きが最小になるように選ぶ（ボイスリーディング）。
 // - コードの間は、各音の動きの合計（movement）が小さく、同じ高さのまま保てる共通音が多く、最高音の動きが小さい並べ方を選ぶ
 // - 進行に書かれた inversion は動きが同じくらいなら優先する
 // - melody を渡すと、最高音がメロディより上に出る・メロディと半音でぶつかる転回形を避ける
 //   （unitsPerBar は melody の位置の1小節のマスの数。4/4 は 16、3/4・3連符の拍子は 12。Meter.ts）
+// - thin を渡すと、テンションのあるコードの5度を抜き、thin.rootless ならルートも抜く（thinChord）
 // 1つずつ近いものを選ぶのではなく、ループの継ぎ目（最後 → 最初）も含めた1周の合計が最小の組み合わせを求める。
 // 戻り値は progression.progression と同じ並びの音名
 export function voiceProgression(
   progression: ChordProgression,
   key: string,
   range: VoicingRange,
-  options: { spread?: boolean; melody?: VoicingMelodyNote[]; unitsPerBar?: number } = {}
+  options: { spread?: boolean; melody?: VoicingMelodyNote[]; unitsPerBar?: number; thin?: { rootless: boolean } } = {}
 ): string[][] {
   const melody = options.melody ?? [];
   const BAR    = options.unitsPerBar ?? 16;
   // コードごとの候補（転回形）と、その候補だけで決まるコスト
   const cands = progression.progression.map((c) => {
-    const notes = resolveChord(c.degree, c.type, 0, chordKey(key, c), progression.base_scale, 4).notes.map(noteToMidi);
+    const full  = resolveChord(c.degree, c.type, 0, chordKey(key, c), progression.base_scale, 4).notes.map(noteToMidi);
+    const notes = options.thin ? thinChord(c.type, full, options.thin.rootless) : full;
     const start = (c.bar - 1) * BAR;
     return voicingCandidates(notes, range).map((v) => ({
       notes: v.notes,

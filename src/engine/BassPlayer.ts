@@ -204,6 +204,14 @@ export function loadBassLine(
   });
 }
 
+// 発音時刻にベースが鳴っているか（ベースの予定があり、アレンジでベースのブロックがある小節か）。
+// コードはこれを見て、ベースが鳴っている所ではルートを抜く（ChordPlayer.ts）。予定は鳴らすたびに見るので、
+// 再生中にベースを OFF にしたとき・試聴でベースを読み込んでいないときは false になる
+export function bassSoundingAt(): (time: number) => boolean {
+  const arranged = arrangementGate("bass");
+  return time => bassTrack !== null && arranged(time);
+}
+
 function disposeSynths() {
   bassSynth?.dispose();
   subSynth?.dispose();

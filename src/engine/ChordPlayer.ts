@@ -6,6 +6,7 @@ import { songMelody } from "./SongForm";
 import { createVolumeNode } from "./VolumeManager";
 import { arrangementGate } from "./LoopArranger";
 import { createTrack, type Track } from "./Track";
+import { bassSoundingAt } from "./BassPlayer";
 import { getState, ChordRhythm } from "./AppState";
 import { GrowInstrument, growValues, isGrowReady } from "./Grow";
 import { barUnits, beatsPerBar, unitTime, unitsPerBar, unitsPerBeat } from "./Meter";
@@ -61,7 +62,8 @@ export function initChordSynth() {
 export interface ChordHit {
   sixteenth: number;
   length:    number;
-  notes:     string[];
+  notes:     string[];  // ベースが鳴っていない所の音（ルートを含む）
+  rootless:  string[];  // ベースが鳴っている所の音（4音以上のコードはルートを抜く。ベースが OFF なら notes と同じ）
   velocity:  number;  // 基準の強さ（鳴らすときに少し揺らす）
   strum:     number;  // 音をずらす間隔（秒）
 }
@@ -78,19 +80,26 @@ function melodyToAvoid(): VoicingMelodyNote[] {
 }
 
 // コード進行1周分の発音（コードのリズム AppState.chordRhythm とボイシング。MIDI書き出しも同じものを使う）。
-// ボイシングは、最高音がメロディより上に出ない・メロディと半音でぶつからない転回形を選ぶ
+// ボイシングは、最高音がメロディより上に出ない・メロディと半音でぶつからない転回形を選ぶ。
+// テンションのあるコードは5度を抜き、ベースが鳴っている所では4音以上のコードのルートを抜く（ルートはベースに任せる。thinChord）。
+// ルートを抜いた並びは別にボイスリーディングし、鳴らすときにベースが鳴っているかで選ぶ
 export function chordEvents(progression: ChordProgression, key: string): ChordHit[] {
   const hits: ChordHit[] = [];
   const inBar = rhythmUnits(getState().chordRhythm);
   const BAR = unitsPerBar(), BEAT = unitsPerBeat();
-  const voiced = voiceProgression(progression, key, VOICING_RANGES.chord, { melody: melodyToAvoid(), unitsPerBar: BAR });
+  const options = { melody: melodyToAvoid(), unitsPerBar: BAR };
+  const voiced = voiceProgression(progression, key, VOICING_RANGES.chord, { ...options, thin: { rootless: false } });
+  const noRoot = getState().parts.bass
+    ? voiceProgression(progression, key, VOICING_RANGES.chord, { ...options, thin: { rootless: true } })
+    : voiced;
 
   progression.progression.forEach((chord, i) => {
     const notes = voiced[i];
+    const rootless = noRoot[i];
     const start = (chord.bar - 1) * BAR;
     // 全音符、またはエンディングの主和音はコードの長さいっぱいに1回だけ鳴らす
     if (inBar === null || chord.ending) {
-      hits.push({ sixteenth: start, length: chord.duration_bars * BAR, notes, velocity: 0.75, strum: STRUM_SEC.long });
+      hits.push({ sixteenth: start, length: chord.duration_bars * BAR, notes, rootless, velocity: 0.75, strum: STRUM_SEC.long });
       return;
     }
     for (let b = 0; b < chord.duration_bars; b++) {
@@ -100,6 +109,7 @@ export function chordEvents(progression: ChordProgression, key: string): ChordHi
           sixteenth: start + b * BAR + unit,
           length,
           notes,
+          rootless,
           velocity:  b === 0 && unit === 0 ? 0.8 : unit % BEAT === 0 ? 0.68 : 0.56,
           strum:     length >= BEAT * 2 ? STRUM_SEC.long : STRUM_SEC.short,
         });
@@ -112,6 +122,7 @@ export function chordEvents(progression: ChordProgression, key: string): ChordHi
 interface ChordEvent {
   time:     string;
   notes:    string[];
+  rootless: string[];  // ベースが鳴っている所で鳴らす音
   dur:      string;
   velocity: number;  // 基準の強さ（鳴らすときに少し揺らす）
   strum:    number;  // 音をずらす間隔（秒）
@@ -127,6 +138,7 @@ export function loadChordProgression(progression: ChordProgression, key: string 
   const events: ChordEvent[] = chordEvents(progression, key).map(h => ({
     time:     unitTime(h.sixteenth),
     notes:    h.notes,
+    rootless: h.rootless,
     dur:      h.length % BAR === 0 ? `${h.length / BAR}m` : unitTime(h.length),
     velocity: h.velocity,
     strum:    h.strum,
@@ -135,10 +147,11 @@ export function loadChordProgression(progression: ChordProgression, key: string 
   if (chordTrack?.isSame(events, progression.length_bars)) return;
   chordTrack?.dispose();
   const arranged = arrangementGate("chord");
+  const bassOn   = bassSoundingAt();
   chordTrack = createTrack(events, progression.length_bars, (time, event) => {
     if (!arranged(time)) return;
     const velocity = humanize(event.velocity);
-    event.notes.forEach((note, i) => {
+    (bassOn(time) ? event.rootless : event.notes).forEach((note, i) => {
       padSynth?.triggerAttackRelease(note, event.dur, time + i * event.strum, velocity);
     });
   });

@@ -157,7 +157,7 @@ src/engine/
 - `chord_progressions.json` には実音（`Am`, `F` など）を書かず、ディグリー（`Im`, `bVI`, `IV` …）＋ `type` ＋ `inversion` ＋ `base_scale` で記述する。
 - 実音への変換はキーが確定した再生・書き出し時点で `resolveChord(degree, type, inversion, key, scale, octave)`（`src/data/degree_resolver.ts`）を通して行う。各 Player や Generator で独自に音名を計算しない。
 - 新しいディグリーやスケールを使う場合は、`degree_resolver.ts` の `SCALE_INTERVALS`（必要なら `CHORD_INTERVALS`）にも追加する。未定義だと実行時に例外になる。スケールを追加するときは、同じファイルの `SCALE_TONES`（メロディの基本の5音 `core` と外す2音 `accent`。メジャー系は 4・7 番目、マイナー系は 2・6 番目を外す）、`format.ts` の `SCALE_LABELS`（表示名）、`Glossary.ts` の `TERMS`（`scale.<スケール>`）にも追加し、`chord_progressions.json` にそのスケールの進行を同じ長さで2つ以上足す（カスタムモードの選択肢は進行DBにあるスケールだけ）。`SCALE_TONES` にない場合、メロディは minor として生成される。
-- メロディはコード構成音を見ずに、スケールの基本の5音で作ってから1小節に数回外す（`accentsPerBar`。Aメロはサビより1回少ない）。サビは最後に最高音を外す音にする（約半分のサビで置ける。`placePeakAccent`）。同じ音の連続は3回まで許す。テクノは `melody_params.json` の `pitchLimit`（2）で使う音を2音に絞る。詳しくは docs/generation.md。
+- メロディはコード構成音を見ずに、スケールの基本の5音で作ってから、ロングトーンだけで外す（`accentBudget`。Aメロは4小節に1回・サビは2小節に1回まで。コードが外す音を含む所は後回し、コードとぶつかる音は使わない。32小節の曲で 8.5 回ほど）。サビは最後に最高音を外す音にする（7割ほどのサビで置ける。`placePeakAccent`）。同じ音の連続は3回まで許す。テクノは `melody_params.json` の `pitchLimit`（2）で使う音を2音に絞る。詳しくは docs/generation.md。
 - キー変更は `AppState.key` を変えて再ロードするだけで済む状態を保つ。
 
 ### 3. 状態は AppState.ts で一元管理する

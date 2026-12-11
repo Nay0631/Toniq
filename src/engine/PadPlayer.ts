@@ -41,7 +41,8 @@ export interface PadHit {
 }
 
 export function padEvents(progression: ChordProgression, key: string): PadHit[] {
-  const voiced = voiceProgression(progression, key, VOICING_RANGES.pad, { spread: true });
+  // テンションのあるコードは5度を抜く（ルートは残す。パッドは低めの音域で和音の土台になるため）
+  const voiced = voiceProgression(progression, key, VOICING_RANGES.pad, { spread: true, thin: { rootless: false } });
   const BAR = unitsPerBar();  // 1小節のマスの数（拍子で変わる。Meter.ts）
   return progression.progression.map((chord, i) => ({
     sixteenth: (chord.bar - 1) * BAR,

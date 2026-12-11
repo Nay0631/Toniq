@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  resolveChord, voiceProgression, VOICING_RANGES, noteToMidi, midiToNote, scaleSemitones, scaleTriad, SCALE_TONES,
+  resolveChord, voiceProgression, thinChord, VOICING_RANGES, noteToMidi, midiToNote, scaleSemitones, scaleTriad, SCALE_TONES,
 } from "../src/data/degree_resolver";
 import { scalePreviewChord, scalePreviewNotes } from "../src/engine/ScalePreview";
 import { chords, chordById } from "./helpers";
@@ -192,6 +192,43 @@ describe("voiceProgression（ボイシング）", () => {
       expected[1] += 12;
       expect(v).toEqual(expected.sort((a, b) => a - b));
     });
+  });
+});
+
+describe("thinChord（ルート・5度を抜く）", () => {
+  // C を根音にした各コード（resolveChord の並び）から、残る音の根音からの半音数
+  const left = (type: string, rootless: boolean) => {
+    const notes = resolveChord("I", type, 0, "C", "major", 4).notes.map(noteToMidi);
+    return thinChord(type, notes, rootless).map(n => n - notes[0]);
+  };
+
+  it("テンションのあるコードは5度を抜き、ベースが鳴っていれば4音以上のコードのルートも抜く", () => {
+    expect(left("maj9", false)).toEqual([0, 4, 11, 14]);
+    expect(left("maj9", true)).toEqual([4, 11, 14]);
+    expect(left("min9", true)).toEqual([3, 10, 14]);
+    expect(left("add9", false)).toEqual([0, 4, 14]);
+    expect(left("add9", true)).toEqual([0, 4, 14]);   // 3音より少なくしない
+    expect(left("dom7", false)).toEqual([0, 4, 7, 10]);
+    expect(left("dom7", true)).toEqual([4, 7, 10]);   // トライトーン（3度と7度）は残る
+  });
+
+  it("三和音・減5度・増5度のコードは変えない", () => {
+    for (const type of ["major", "minor", "sus4", "dim", "aug"]) expect(left(type, true), type).toHaveLength(3);
+    expect(left("aug7", true)).toEqual([4, 8, 10]);
+  });
+
+  it("thin を渡したボイシングは、間引いた音だけで最低音を範囲に収める", () => {
+    for (const c of chords) {
+      const voiced = voiceProgression(c, "A", VOICING_RANGES.chord, { thin: { rootless: true } });
+      voiced.forEach((notes, i) => {
+        const d = c.progression[i];
+        const full = resolveChord(d.degree, d.type, 0, "A", c.base_scale, 4).notes.map(noteToMidi);
+        const expected = pcs(thinChord(d.type, full, true).map(midiToNote)).sort();
+        expect([...pcs(notes)].sort(), c.id).toEqual(expected);
+        expect(new Set(notes).size, `${c.id} 同じ音を重ねない`).toBe(notes.length);
+        expect(Math.min(...notes.map(noteToMidi))).toBeGreaterThanOrEqual(VOICING_RANGES.chord.low);
+      });
+    }
   });
 });
 
