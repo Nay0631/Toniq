@@ -18,6 +18,9 @@ interface BassParam {
   fill:        string;    // コード進行1周の最後の小節で使う
   octaveShift: number;    // 呼び出し側の基準オクターブからのずらし
   sub?:        boolean;   // サブベースを重ねるのが標準か（AppState.bassSub が null のとき）
+  // サブベースのリズム（16ステップ。全小節で同じ。フィルも使わない）。ない = 本体のベースと同じリズム。
+  // クラブミュージックでは重ねるベースごとにリズムを変える（本体が細かく刻み、サブは裏拍だけ・長く伸ばすなど）
+  subPattern?: string;
   synth: {
     oscillator:     "sine" | "triangle" | "sawtooth" | "square";
     envelope:       { attack: number; decay: number; sustain: number; release: number };
@@ -28,6 +31,7 @@ interface BassParam {
 }
 
 let bassTrack: Track | null = null;
+let subTrack:  Track | null = null;  // サブベースを本体と別のリズム（subPattern）で鳴らすときの予定
 let bassSynth: Tone.MonoSynth | GrowInstrument | null = null;
 let bassVol: Tone.Volume | null = null;
 // サブベース（bassSubOn() のとき）。本体のベースは bassLowCut で低域を削り、いちばん下の帯域はサブに任せる
@@ -117,8 +121,23 @@ export interface BassNote {
 // コード進行1周の最後の小節は fill（曲全体の並びなら section_bars ごと）。エンディングの主和音はルートの全音符1つ
 export function bassNotes(progression: ChordProgression, key: string, octave: number = 2): BassNote[] {
   const param = bassParam();
-  const notes: BassNote[] = [];
   const loopBars = progression.section_bars ?? progression.length_bars;
+  return patternNotes(progression, key, octave, bar => bar % loopBars === loopBars - 1
+    ? param.fill
+    : param.patterns[bar % param.patterns.length]);
+}
+
+// サブベースを本体と別のリズムで鳴らすときの音の並び（ジャンルの subPattern を全小節で使う）。subPattern がなければ null（本体と同じ音で鳴らす）。
+// 高さは鳴らすときに subMidi でたたむ
+export function subNotes(progression: ChordProgression, key: string, octave: number = 2): BassNote[] | null {
+  const pattern = bassParam().subPattern;
+  return pattern ? patternNotes(progression, key, octave, () => pattern) : null;
+}
+
+// 16ステップのパターン（小節ごとに patternAt で決める）から音の並びを作る
+function patternNotes(progression: ChordProgression, key: string, octave: number, patternAt: (bar: number) => string): BassNote[] {
+  const param = bassParam();
+  const notes: BassNote[] = [];
   const BAR = unitsPerBar();  // 1小節のマスの数（拍子で変わる。Meter.ts）
 
   progression.progression.forEach((chord) => {
@@ -155,9 +174,7 @@ export function bassNotes(progression: ChordProgression, key: string, octave: nu
     for (let b = 0; b < chord.duration_bars; b++) {
       const bar = chord.bar - 1 + b;
       // パターンは 16 ステップで書いてあるので、今の拍子のマスに直す
-      const pattern = fitPattern(bar % loopBars === loopBars - 1
-        ? param.fill
-        : param.patterns[bar % param.patterns.length]);
+      const pattern = fitPattern(patternAt(bar));
 
       for (let step = 0; step < BAR; step++) {
         const note = roles[pattern[step]];
@@ -184,9 +201,11 @@ export function loadBassLine(
   octave: number = 2
 ) {
   bassTrack?.dispose();
+  subTrack?.dispose();
+  subTrack = null;
   if (!bassSynth) initBassSynth();
 
-  const events = bassNotes(progression, key, octave).map(n => ({
+  const toEvents = (notes: BassNote[]) => notes.map(n => ({
     time: unitTime(n.sixteenth),
     note: n.note,
     dur:  unitTime(n.length),
@@ -195,13 +214,22 @@ export function loadBassLine(
   const arranged = arrangementGate("bass");
   const position = positionAt();
   const sub = subSynth;
-  bassTrack = createTrack(events, progression.length_bars, (time, event) => {
+  // サブベースのリズムがジャンルにあれば別の予定で鳴らし、なければ本体と同じ音で重ねる
+  const subOwn = sub ? subNotes(progression, key, octave) : null;
+  bassTrack = createTrack(toEvents(bassNotes(progression, key, octave)), progression.length_bars, (time, event) => {
     if (!arranged(time)) return;
     const { bar, step } = position(time);
     const velocity = bassVelocity(bar, step);
     bassSynth?.triggerAttackRelease(event.note, event.dur, time, velocity);
-    sub?.triggerAttackRelease(Tone.Frequency(subMidi(event.note), "midi").toFrequency(), event.dur, time, velocity);
+    if (!subOwn) sub?.triggerAttackRelease(Tone.Frequency(subMidi(event.note), "midi").toFrequency(), event.dur, time, velocity);
   });
+  if (sub && subOwn) {
+    subTrack = createTrack(toEvents(subOwn), progression.length_bars, (time, event) => {
+      if (!arranged(time)) return;
+      const { bar, step } = position(time);
+      sub.triggerAttackRelease(Tone.Frequency(subMidi(event.note), "midi").toFrequency(), event.dur, time, bassVelocity(bar, step));
+    });
+  }
 }
 
 // 発音時刻にベースが鳴っているか（ベースの予定があり、アレンジでベースのブロックがある小節か）。
@@ -226,5 +254,7 @@ function disposeSynths() {
 export function disposeBass() {
   bassTrack?.dispose();
   bassTrack = null;
+  subTrack?.dispose();
+  subTrack = null;
   disposeSynths();
 }

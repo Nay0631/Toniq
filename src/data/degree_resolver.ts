@@ -99,6 +99,8 @@ const CHORD_INTERVALS: Record<string, number[]> = {
   maj9:  [0, 4, 7, 11, 14],
   min9:  [0, 3, 7, 10, 14],
   dom9:  [0, 4, 7, 10, 14],
+  // 13th（V7(13)。2周目の代理コードで V・V7 の代わりに使う。SongForm.ts の substituteLoop）
+  dom13: [0, 4, 7, 10, 21],
   add9:  [0, 4, 7, 14],
   sus2:  [0, 2, 7],
   sus4:  [0, 5, 7],
