@@ -5,6 +5,7 @@ mainframe **pkg**
 class "カスタムモード画面" as B1 <<boundary>> {
   {method} <U+002B> サビの進行を選ぶ() : void
   {method} <U+002B> サビの進行を表示する() : void
+  {method} <U+002B> 試聴ボタンを押下する() : void
 }
 class "サビ進行設定" as C1 <<control>> {
   {method} <U+002B> サビの進行を切り替える() : void
@@ -17,6 +18,15 @@ class "メロディ生成" as C4 <<control>> {
 }
 class "再生" as C5 <<control>> {
   {method} <U+002B> 再生し直す() : void
+  {method} <U+002B> サビの進行を試聴する() : void
+  {method} <U+002D> ほかの再生を止める() : void
+  {method} <U+002D> 進行1周で止める予約をして鳴らす() : void
+}
+class "コード演奏" as C6 <<control>> {
+  {method} <U+002B> サビの進行のコードを読み込む() : void
+}
+class "コード変換" as C7 <<control>> {
+  {method} <U+002B> ボイシングを決める() : void
 }
 class "コード進行マスタ" as E1 <<entity>> {
   {field} <U+002B> ジャンル・雰囲気・スケール
@@ -25,15 +35,21 @@ class "コード進行マスタ" as E1 <<entity>> {
 }
 class "アプリの状態" as E2 <<entity>> {
   {field} <U+002B> コード進行・サビの進行
-  {field} <U+002B> ジャンル・雰囲気
+  {field} <U+002B> ジャンル・雰囲気・キー
   {field} <U+002B> メロディ・サビのメロディ
   {method} <U+002B> コード進行・ジャンル・雰囲気を取得する() : void
+  {method} <U+002B> サビの進行とキーを取得する() : void
   {method} <U+002B> サビの進行を更新する() : void
   {method} <U+002B> サビのメロディを更新する() : void
 }
 class "メロディ設定マスタ" as E3 <<entity>> {
   {field} <U+002B> リズム・フレーズ形式・音域
   {method} <U+002B> 生成パラメータを取得する() : void
+}
+class "スケールマスタ" as E4 <<entity>> {
+  {field} <U+002B> スケール
+  {field} <U+002B> 音程
+  {method} <U+002B> スケールの音程を取得する() : void
 }
 
 B1 --> C1
@@ -44,5 +60,10 @@ C3 --> C4
 C4 --> E3
 C1 --> C5
 C1 --> B1
+B1 --> C5
+C5 --> C6
+C6 --> E2
+C6 --> C7
+C7 --> E4
 
 @enduml
