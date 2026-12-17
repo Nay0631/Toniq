@@ -42,11 +42,24 @@ const GENRE_DESCRIPTIONS: Record<string, string> = {
   "シャッフル":   "{triplet:3連符}で「タッカ タッカ」と跳ねる、ブルースやロックンロールのようなごきげんな曲",
 };
 
+// 雰囲気で説明を変えるジャンル（ジャンルの説明のままだと選んだ雰囲気と食い違うもの。なければ GENRE_DESCRIPTIONS）
+const GENRE_MOOD_DESCRIPTIONS: Record<string, Record<string, string>> = {
+  "ワルツ": {
+    "激しい": "{waltz:3拍子}の「ズン・チャッ・チャッ」が渦を巻く、ブラスと弦の劇的な仮面舞踏会の曲",
+    "暗い":   "{waltz:3拍子}の「ズン・チャッ・チャッ」で回る、古い洋館の夜のような妖しい舞踏会の曲",
+    "切ない": "{waltz:3拍子}の「ズン・チャッ・チャッ」に乗せて、弦とオルゴールが懐かしく歌う別れの舞踏会の曲",
+  },
+};
+
+function genreDescription(genre: string, mood: string): string {
+  return GENRE_MOOD_DESCRIPTIONS[genre]?.[mood] ?? GENRE_DESCRIPTIONS[genre] ?? "";
+}
+
 // 雰囲気ごとに選べるジャンル（シンプルモードのジャンルのチップをこの順で絞り込む）。
 // ジャンルを足すときは、どれか1つ以上の雰囲気に入れる
 const MOOD_GENRES: Record<string, string[]> = {
   "明るい":     ["EDM", "8bit", "ゲームBGM", "ハウス", "トランス", "ワルツ", "6/8バラード", "シャッフル"],
-  "暗い":       ["EDM", "8bit", "テクノ", "トランス", "アンビエント", "ワルツ", "シャッフル"],
+  "暗い":       ["EDM", "8bit", "ゲームBGM", "テクノ", "トランス", "アンビエント", "ワルツ", "シャッフル"],
   "切ない":     ["EDM", "ローファイ", "ゲームBGM", "トランス", "アンビエント", "ワルツ", "6/8バラード"],
   "激しい":     ["EDM", "8bit", "テクノ", "トランス", "ワルツ", "シャッフル"],
   "落ち着いた": ["ローファイ", "ゲームBGM", "ハウス", "アンビエント", "ワルツ", "6/8バラード", "シャッフル"],
@@ -76,7 +89,7 @@ function renderGenreDesc(el: HTMLElement, text: string): void {
 // ジャンルを選ぶ（テンポのプリセットはジャンルに合わせた BPM にする）
 function selectGenre(genre: string): void {
   const s = getState();
-  const bpm = s.tempoPreset === "custom" ? s.bpm : resolveTempoPreset(genre, s.tempoPreset);
+  const bpm = s.tempoPreset === "custom" ? s.bpm : resolveTempoPreset(genre, s.tempoPreset, s.mood);
   setState({ genre, bpm });
 }
 
@@ -402,7 +415,7 @@ function render(): void {
   $("s-sample")!.textContent = sampleOn ? "■ サンプルを止める" : `▷ ${s.genre} のサンプルを聴く`;
   $("s-sample")!.classList.toggle("is-active", sampleOn);
   const genreDesc = $("s-genre-desc")!;
-  const descText  = GENRE_DESCRIPTIONS[s.genre] ?? "";
+  const descText  = genreDescription(s.genre, s.mood);
   if (genreDesc.dataset.text !== descText) {  // 説明が変わったときだけ作り直す（ツールチップを消さない）
     genreDesc.dataset.text = descText;
     renderGenreDesc(genreDesc, descText);
@@ -459,8 +472,10 @@ export function initSimpleScreen(): void {
       const genres = genresForMood(mood);
       const prevGenre = getState().genre;
       setState({ mood });
-      // 選んでいたジャンルがこの雰囲気に合わなければ、合うジャンルの先頭に切り替える
-      if (!genres.includes(prevGenre)) selectGenre(genres[0]);
+      // 選んでいたジャンルがこの雰囲気に合わなければ、合うジャンルの先頭に切り替える。
+      // 合うときも、テンポは雰囲気でずらすので選び直す（selectGenre がテンポのプリセットから決め直す）
+      selectGenre(genres.includes(prevGenre) ? prevGenre : genres[0]);
+      if (Playback.isSamplePlaying()) Playback.applyBpm();  // サンプルのテンポもすぐ変える
       render();
       if (getState().genre !== prevGenre && Playback.isSamplePlaying()) void playGenreSample();
     }));
@@ -488,7 +503,7 @@ export function initSimpleScreen(): void {
     el.addEventListener("click", () => {
       const preset = el.dataset.tempo as "ゆっくり" | "普通" | "速い";
       resetTap();
-      setState({ tempoPreset: preset, bpm: resolveTempoPreset(getState().genre, preset) });
+      setState({ tempoPreset: preset, bpm: resolveTempoPreset(getState().genre, preset, getState().mood) });
       if (Playback.isSamplePlaying()) Playback.applyBpm();  // サンプルのテンポもすぐ変える
       render();
     }));

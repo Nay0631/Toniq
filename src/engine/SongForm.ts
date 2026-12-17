@@ -91,6 +91,53 @@ function tonicChord(base: ChordProgression): Pick<ChordDegree, "degree" | "type"
   return { degree: "I", type: tonic?.type.startsWith("dom") ? "dom7" : "minor" };
 }
 
+// ===== 2周目の代理コード =====
+// 同じセクションの進行が続けて2周するとき、2周目（4周目…）のコードの一部を、共通音の多いコードに置き換えて展開させる
+// （アニソンの作り方の知見：コードの2周目で代理コードを使う。多用すると情報量が多くなりすぎるので1周に SUBSTITUTE_MAX 個まで）。
+// メロディは1周目と同じなので、メロディの基本の5音（ペンタトニック）とぶつからない（構成音の半音上にならない）置き換えだけにしている：
+//   メジャー：V・V7 → V7(13)（13度を足して華やかに）、IV・IVmaj7 → IIm7（共通音3つ）、I・Imaj7 → VIm7（共通音2つ。周回の最初のコードは除く）
+//   マイナー：V・V7 → V7(13)、bVI・bVImaj7 → IVm7（共通音3つ）、Im・Im7 → bIIImaj7（共通音2つ。周回の最初のコードは除く）
+// 置き換えた結果、前後のコードと同じディグリーになるものは置き換えない。ループを聴かせるジャンル（SUBSTITUTE_SKIP_GENRES）・
+// ほかのスケールでは置き換えない。曲全体の並び（songProgression）だけに当てるので、進行DB・試聴・ChordTips のコード名は1周目のまま
+const SUBSTITUTE_MAX = 2;
+const SUBSTITUTE_SKIP_GENRES = new Set(["テクノ", "トランス"]);
+
+interface Substitution { from: string; types: string[]; to: Pick<ChordDegree, "degree" | "type">; notFirst?: boolean }
+
+// 優先する順に並べる（SUBSTITUTE_MAX 個に達したら残りは置き換えない）
+const SUBSTITUTIONS: Record<string, Substitution[]> = {
+  major: [
+    { from: "V",  types: ["major", "dom7"],  to: { degree: "V",   type: "dom13" } },
+    { from: "IV", types: ["major", "maj7"],  to: { degree: "IIm", type: "min7" } },
+    { from: "I",  types: ["major", "maj7"],  to: { degree: "VIm", type: "min7" }, notFirst: true },
+  ],
+  minor: [
+    { from: "V",   types: ["major", "dom7"], to: { degree: "V",    type: "dom13" } },
+    { from: "bVI", types: ["major", "maj7"], to: { degree: "IVm",  type: "min7" } },
+    { from: "Im",  types: ["minor", "min7"], to: { degree: "bIII", type: "maj7" }, notFirst: true },
+  ],
+};
+
+// コード進行1周分のコードを置き換える（chords は1周分。bar・duration_bars などはそのまま）
+export function substituteLoop(chords: ChordDegree[], scale: string, genre: string): ChordDegree[] {
+  const rules = SUBSTITUTIONS[scale];
+  if (!rules || SUBSTITUTE_SKIP_GENRES.has(genre)) return chords;
+  const out = [...chords];
+  let count = 0;
+  for (const rule of rules) {
+    for (let i = 0; i < out.length && count < SUBSTITUTE_MAX; i++) {
+      const c = chords[i];
+      if (out[i] !== c || c.degree !== rule.from || !rule.types.includes(c.type)) continue;
+      if (rule.notFirst && i === 0) continue;
+      const neighbors = [out[i - 1], out[i + 1]].filter(Boolean).map(n => n.degree);
+      if (rule.to.degree !== c.degree && neighbors.includes(rule.to.degree)) continue;
+      out[i] = { ...c, ...rule.to };
+      count++;
+    }
+  }
+  return out;
+}
+
 // ===== 曲全体のコード進行 =====
 
 // 曲全体のコードの並び。周回ごとにセクションの進行（Aメロ／サビ）を並べ、
@@ -107,9 +154,13 @@ export function songProgression(): ChordProgression | null {
   const sections = getSections();
   const shifts   = loopKeyShifts(sections);
   let chords: ChordDegree[] = [];
+  let run = 0;  // 同じセクションが何周続いたか（0 = 1周目）
   sections.forEach((section, i) => {
-    const prog = section === "B" ? chorus : base;
-    for (const c of prog.progression) {
+    run = i > 0 && sections[i - 1] === section ? run + 1 : 0;
+    const prog  = section === "B" ? chorus : base;
+    // 同じセクションの2周目（4周目…）は代理コードで展開させる
+    const loop  = run % 2 === 1 ? substituteLoop(prog.progression, prog.base_scale, s.genre) : prog.progression;
+    for (const c of loop) {
       chords.push({ ...c, bar: c.bar + i * L, section, ...(shifts[i] ? { keyShift: shifts[i] } : {}) });
     }
   });

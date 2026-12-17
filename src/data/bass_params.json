@@ -7,6 +7,7 @@
     "fill": "..R...R...O.O.F.",
     "octaveShift": 1,
     "sub": true,
+    "subPattern": "..R-----..R-----",
     "synth": {
       "oscillator": "sawtooth",
       "envelope": { "attack": 0.005, "decay": 0.15, "sustain": 0.6, "release": 0.1 },
@@ -23,6 +24,7 @@
     "fill": ".RRR.RRR.OOO.FFF",
     "octaveShift": 1,
     "sub": true,
+    "subPattern": "..R...R...R...R.",
     "synth": {
       "oscillator": "square",
       "envelope": { "attack": 0.002, "decay": 0.1, "sustain": 0.2, "release": 0.05 },
@@ -103,6 +105,7 @@
     "fill": ".RRR.RRR.OOO.FFO",
     "octaveShift": 1,
     "sub": true,
+    "subPattern": "..R...R...R...R.",
     "synth": {
       "oscillator": "sawtooth",
       "envelope": { "attack": 0.003, "decay": 0.09, "sustain": 0.25, "release": 0.04 },

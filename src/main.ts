@@ -19,7 +19,7 @@ import "./ui/styles.css";
 
 // シンプルモードで初期状態を解決
 const initialResult = resolveSimpleMode("EDM", "明るい");
-const initialBpm    = resolveTempoPreset("EDM", "普通");
+const initialBpm    = resolveTempoPreset("EDM", "普通", "明るい");
 setState({
   genre:        "EDM",
   mood:         "明るい",

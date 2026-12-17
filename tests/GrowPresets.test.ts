@@ -11,7 +11,7 @@ vi.mock("../src/engine/DrumSamples", () => ({
 }));
 
 import {
-  loadGrow, growPresetIds, growPresetCategories, growPresetChoices, growCategoryName, growStandardCandidates,
+  loadGrow, growPresetIds, growPresetCategories, growPresetChoices, growCategoryName, growStandardCandidates, moodStandardEntries,
   GROW_CATEGORIES, PART_CATEGORIES, FALLBACK_CATEGORIES, LEGACY_PRESET_IDS, type GrowPart,
 } from "../src/engine/Grow";
 import melodyParams from "../src/data/melody_params.json";
@@ -69,6 +69,32 @@ describe("パートごとのカテゴリ", () => {
         expect(PART_CATEGORIES[part], `${part} / ${genre} / ${id}`).toContain(categories[index]);
       });
     }));
+  });
+
+  it("雰囲気で上書きした標準の候補も wasm にあり、そのパートで選べるカテゴリ", () => {
+    const ids = growPresetIds(), categories = growPresetCategories();
+    expect(moodStandardEntries().length).toBeGreaterThan(0);
+    moodStandardEntries().forEach(({ genre, mood }) => PARTS.forEach(part => {
+      growStandardCandidates(part, genre, mood).forEach(id => {
+        const index = ids.indexOf(id);
+        expect(index, `${part} / ${genre} / ${mood} / ${id}`).toBeGreaterThanOrEqual(0);
+        expect(PART_CATEGORIES[part], `${part} / ${genre} / ${mood} / ${id}`).toContain(categories[index]);
+      });
+    }));
+  });
+
+  it("雰囲気で上書きしても、同じジャンル・雰囲気のパートどうしで最初の候補が重ならない", () => {
+    moodStandardEntries().forEach(({ genre, mood }) => {
+      const firsts = PARTS.map(part => growStandardCandidates(part, genre, mood)[0]);
+      expect(new Set(firsts).size, `${genre} / ${mood} ${firsts.join(",")}`).toBe(firsts.length);
+    });
+  });
+
+  it("ワルツの激しい・暗いはメロディの標準がフルートではない（雰囲気に合わせる）", () => {
+    expect(growStandardCandidates("melody", "ワルツ", "激しい")[0]).toBe("brass");
+    expect(growStandardCandidates("melody", "ワルツ", "暗い")[0]).toBe("legato_lead");
+    expect(growStandardCandidates("melody", "ワルツ", "明るい")[0]).toBe("flute");
+    expect(growStandardCandidates("melody", "ワルツ")[0]).toBe("flute");
   });
 
   it("選択肢はパートのカテゴリの順に、そのカテゴリのプリセットだけを並べる", () => {

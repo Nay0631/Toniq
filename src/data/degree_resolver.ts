@@ -40,6 +40,9 @@ const SCALE_INTERVALS: Record<string, Record<string, number>> = {
   lydian:         { I:0, II:2, III:4, "#IV":6, V:7, VI:9, VII:11, IIIm:4, VIm:9, VIIm:11 },
   // メジャーペンタトニック（5音）。コードの根音はメジャーと同じ。メロディは5音だけで作る
   major_pentatonic: { I:0, II:2, III:4, IV:5, V:7, VI:9, VII:11, IIm:2, IIIm:4, VIm:9 },
+  // マイナーペンタトニック（5音。1・♭3・4・5・♭7）。コードの根音はスケールの5音だけで、
+  // 5音でできたコード（Im7・bIII・bIIIadd9・IVsus2/sus4・bVIIsus2/sus4）を使う。メロディは5音だけで作る
+  minor_pentatonic: { I:0, Im:0, bIII:3, IV:5, V:7, bVII:10 },
   // 全音音階（6音。どの音の間も全音）。コードは増三和音（aug / aug7）
   whole_tone:     { I:0, II:2, III:4, "#IV":6, "#V":8, bVII:10 },
   // ブルース：コードはセブンス（I7・IV7・V7。マイナーブルースは Im7・IVm7）。メロディはマイナーペンタトニック＋ブルーノート（SCALE_TONES）。
@@ -51,7 +54,7 @@ const SCALE_INTERVALS: Record<string, Record<string, number>> = {
 // core:   基本の5音。メロディは基本的にこの5音で作る。
 //         メジャー系（major / mixolydian）はスケールの 1・2・3・5・6 番目（メジャーペンタトニックの形）、
 //         マイナー系はスケールの 1・3・4・5・7 番目（マイナーペンタトニックの形）
-// accent: 残りの2音 → 次に進む先（どちらも主音からの半音数）。メロディは1小節に数回この音で外す。
+// accent: 残りの2音 → 次に進む先（どちらも主音からの半音数）。メロディはロングトーン・最高音でこの音を使う（外す）。
 //         メジャー系は 4・7 番目、マイナー系は 2・6 番目。外した音の次は進む先へ順次進行する
 export interface ScaleTones {
   core:   number[];
@@ -69,6 +72,7 @@ export const SCALE_TONES: Record<string, ScaleTones> = {
   lydian:         { core: [0, 2, 4, 7, 9],  accent: { 6: [7, 4], 11: [0, 9] } },
   // 5音・6音のスケールは外す音がない（スケールの音だけで作る）
   major_pentatonic: { core: [0, 2, 4, 7, 9], accent: {} },
+  minor_pentatonic: { core: [0, 3, 5, 7, 10], accent: {} },
   whole_tone:     { core: [0, 2, 4, 6, 8, 10], accent: {} },
   // ブルース：基本の5音はマイナーペンタトニック。外す音は ♭5（ブルーノート。5度か4度へ）と2度（主音か短3度へ）
   blues:          { core: [0, 3, 5, 7, 10], accent: { 6: [7, 5], 2: [0, 3] } },
@@ -99,6 +103,8 @@ const CHORD_INTERVALS: Record<string, number[]> = {
   maj9:  [0, 4, 7, 11, 14],
   min9:  [0, 3, 7, 10, 14],
   dom9:  [0, 4, 7, 10, 14],
+  // 13th（V7(13)。2周目の代理コードで V・V7 の代わりに使う。SongForm.ts の substituteLoop）
+  dom13: [0, 4, 7, 10, 21],
   add9:  [0, 4, 7, 14],
   sus2:  [0, 2, 7],
   sus4:  [0, 5, 7],
@@ -243,24 +249,39 @@ function melodyConflict(notes: number[], melody: VoicingMelodyNote[], start: num
   return cost;
 }
 
+// 和音から音を間引く（ボイシングの前に使う。notes は resolveChord の並び＝CHORD_INTERVALS の並び）。
+// - テンション（9th など1オクターブを超える音）があるコードは完全5度を抜く（音が濁らず、各音がはっきり聞こえる）
+// - rootless なら、4音以上残るコードのルートを抜く（ルートはベースに任せる。三和音は薄くなるので抜かない）
+// 減5度・増5度（dim・aug など）は響きを決める音なので抜かない。3音より少なくはしない
+export function thinChord(type: string, notes: number[], rootless: boolean): number[] {
+  const intervals = CHORD_INTERVALS[type];
+  if (!intervals || intervals.length !== notes.length) return notes;
+  let kept = intervals.map((interval, i) => ({ interval, note: notes[i] }));
+  if (intervals.some((i) => i > 12) && kept.length > 3) kept = kept.filter((k) => k.interval !== 7);
+  if (rootless && kept.length >= 4) kept = kept.filter((k) => k.interval !== 0);
+  return kept.map((k) => k.note);
+}
+
 // コード進行の各コードの転回形を、進行全体で動きが最小になるように選ぶ（ボイスリーディング）。
 // - コードの間は、各音の動きの合計（movement）が小さく、同じ高さのまま保てる共通音が多く、最高音の動きが小さい並べ方を選ぶ
 // - 進行に書かれた inversion は動きが同じくらいなら優先する
 // - melody を渡すと、最高音がメロディより上に出る・メロディと半音でぶつかる転回形を避ける
 //   （unitsPerBar は melody の位置の1小節のマスの数。4/4 は 16、3/4・3連符の拍子は 12。Meter.ts）
+// - thin を渡すと、テンションのあるコードの5度を抜き、thin.rootless ならルートも抜く（thinChord）
 // 1つずつ近いものを選ぶのではなく、ループの継ぎ目（最後 → 最初）も含めた1周の合計が最小の組み合わせを求める。
 // 戻り値は progression.progression と同じ並びの音名
 export function voiceProgression(
   progression: ChordProgression,
   key: string,
   range: VoicingRange,
-  options: { spread?: boolean; melody?: VoicingMelodyNote[]; unitsPerBar?: number } = {}
+  options: { spread?: boolean; melody?: VoicingMelodyNote[]; unitsPerBar?: number; thin?: { rootless: boolean } } = {}
 ): string[][] {
   const melody = options.melody ?? [];
   const BAR    = options.unitsPerBar ?? 16;
   // コードごとの候補（転回形）と、その候補だけで決まるコスト
   const cands = progression.progression.map((c) => {
-    const notes = resolveChord(c.degree, c.type, 0, chordKey(key, c), progression.base_scale, 4).notes.map(noteToMidi);
+    const full  = resolveChord(c.degree, c.type, 0, chordKey(key, c), progression.base_scale, 4).notes.map(noteToMidi);
+    const notes = options.thin ? thinChord(c.type, full, options.thin.rootless) : full;
     const start = (c.bar - 1) * BAR;
     return voicingCandidates(notes, range).map((v) => ({
       notes: v.notes,

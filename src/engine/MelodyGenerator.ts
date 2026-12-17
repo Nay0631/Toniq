@@ -1,5 +1,5 @@
 import { ChordProgression } from "../data/types";
-import { NOTE_INDEX, SCALE_TONES } from "../data/degree_resolver";
+import { NOTE_INDEX, SCALE_TONES, resolveChord, chordKey } from "../data/degree_resolver";
 import melodyParams from "../data/melody_params.json";
 import type { Section } from "./AppState";
 import {
@@ -134,11 +134,15 @@ const REPEAT_WEIGHT = 0.6;
 // 自動チェック（QualityCheck.ts の QUALITY_RULES.leap）の基準と同じ
 export const JUMP_LIMIT = 9;
 
-// 1小節で外す（基本の5音以外の accent の2音を使う）回数。小節の音の数から決める。
-// Aメロはサビより1回少なくして落ち着かせ、外した音の緊張感をサビに集める
-export function accentsPerBar(notes: number, section: Section = "B"): number {
-  const count = notes <= 1 ? 0 : notes <= 3 ? 1 : notes <= 7 ? 2 : 3;
-  return section === "A" ? Math.max(0, count - 1) : count;
+// 外す（基本の5音以外の accent の2音を使う）回数の上限。何小節に1回か（ACCENT_BARS）で、メロディ1つ（進行1周分）の小節数から決める。
+// 4・7 番目の音（マイナー系は 2・6 番目）の色はコード（オケ）に任せ、メロディではここぞという所（ロングトーン・最高音）だけで使う。
+// 32小節の曲（Aメロ 24 小節・サビ 8 小節）で、最高音（placePeakAccent）を除いて10回ほどになる。
+// Aメロはサビの半分にして落ち着かせ、外した音の緊張感をサビに集める
+const ACCENT_BARS: Record<Section, number> = { A: 4, B: 2 };
+
+export function accentBudget(bars: number, section: Section = "B"): number {
+  const count = Math.floor(bars / ACCENT_BARS[section]);
+  return section === "A" ? count : Math.max(1, count);
 }
 
 // ===== 次の音を選ぶ =====
@@ -414,19 +418,39 @@ export function generateMelody(
   land(finalIndex, [[0], [7], [3, 4]], false, Math.round(BEAT * 1.5),
        options.nextNote === undefined ? [midis[0]] : [midis[0], options.nextNote]);
 
-  // ===== 外す：1小節に数回、基本の5音以外の音（accent）を使う =====
-  // メジャー系は 4・7 番目、マイナー系は 2・6 番目の音（SCALE_TONES の accent）。今の音から2半音以内（なければ3半音以内）の音に置き換え、
-  // 次の音で進む先（accent の値）へ順次進行させる。同じ文字（モチーフ）の小節は、なるべく同じ位置で外す。
-  // 小節の最初の音（ほかに置ける所がないときを除く）・フレーズの終わりの音は外さない。
-  // pitchLimit のジャンルは使う音が決まっているので外さない
+  // ===== 外す：ロングトーンで、基本の5音以外の音（accent）を使う =====
+  // メジャー系は 4・7 番目、マイナー系は 2・6 番目の音（SCALE_TONES の accent）。回数は accentBudget まで（1小節に1回まで）。
+  // - 置く所：1拍以上伸ばす音（ロングトーン）を、長い順に。外した音が長く鳴ると印象が変わってメリハリが出る
+  // - コードが外す音（accent のどちらか）を含む所は後回しにする（その色はコードが出しているので、メロディで重ねなくてよい）
+  // - 音：今の音から2半音以内（なければ3半音以内）。そのときのコードの構成音そのもの・構成音の半音上（ぶつかる音）は使わない
+  //   （小節の頭のロングトーンでも、コードとぶつからない音だけになる）
+  // - 次の音で進む先（accent の値）へ順次進行させる
+  // ロングトーンの少ないメロディは上限より少なくなり、32小節の曲で平均 8.5 回（最高音を含む。2026-12-11 の計測。以前は 27.5 回）。
+  // フレーズの終わりの音・メロディの最初の音は外さない。pitchLimit のジャンルは使う音が決まっているので外さない
   if (!limited) placeAccents();
+
+  // マスの位置で鳴っているコードの構成音（ピッチクラス）
+  function chordTonesAt(unit: number): number[] {
+    const bar   = Math.floor(unit / BAR) + 1;
+    const chord = progression.progression.find(c => c.bar <= bar && bar < c.bar + c.duration_bars);
+    if (!chord) return [];
+    try {
+      return resolveChord(chord.degree, chord.type, 0, chordKey(key, chord), progression.base_scale)
+        .notes.map(n => NOTE_INDEX[n.replace(/-?\d+$/, "")]);
+    } catch {
+      return [];
+    }
+  }
 
   function placeAccent(i: number): boolean {
     const cur = midis[i], prev = midis[i - 1];
     const next: number | undefined = midis[i + 1];
     if (isAccent(prev) || (next !== undefined && isAccent(next))) return false;  // 外した音を続けない
-    // 今の音から2半音以内（なければ3半音以内）で、前後の音から大きく跳ばないもの
+    const chordPcs = chordTonesAt(events[i].start);
+    const avoid = (n: number) => chordPcs.includes(n % 12) || chordPcs.includes((n + 11) % 12);
+    // 今の音から2半音以内（なければ3半音以内）で、前後の音から大きく跳ばず、コードとぶつからないもの
     const near = (range: number) => scaleNotes.filter(n => isAccent(n) && Math.abs(n - cur) <= range && n !== prev && n !== next
+      && !avoid(n)
       && Math.abs(n - prev) <= JUMP_LIMIT && (next === undefined || Math.abs(next - n) <= JUMP_LIMIT));
     let cands = near(2);
     if (cands.length === 0) cands = near(3);
@@ -449,24 +473,27 @@ export function generateMelody(
   }
 
   function placeAccents(): void {
-    const positionsOf: Record<string, number[]> = {};  // 文字（モチーフ）ごとに、外した位置（小節の何音目か）
-    let first = 0;
-    barEvents.forEach((evs, bar) => {
-      const eligible = evs.map((_, j) => j).filter(j => j > 0 && !keep.has(first + j) && first + j < finalIndex);
-      const count    = accentsPerBar(evs.length, section);
-      const want     = Math.min(count, eligible.length);
-      const before   = (positionsOf[letterOf(bar)] ?? []).filter(j => eligible.includes(j));
-      const order    = [...before, ...eligible.filter(j => !before.includes(j)).sort(() => Math.random() - 0.5)];
-      const placed: number[] = [];
-      for (const j of order) {
-        if (placed.length >= want) break;
-        if (placeAccent(first + j)) placed.push(j);
+    const want = accentBudget(totalBars, section);
+    if (want === 0) return;
+    const accentPcs = accentDegs.map(d => (root + d) % 12);
+    // ロングトーン（1拍以上）を長い順に（同じ長さはばらばらに）
+    const longTones = events.map((_, i) => i)
+      .filter(i => i > 0 && i < finalIndex && !keep.has(i) && events[i].units >= BEAT)
+      .map(i => ({ i, order: events[i].units + Math.random() * 0.5 }))
+      .sort((a, b) => b.order - a.order)
+      .map(c => c.i);
+    const colored = (i: number) => chordTonesAt(events[i].start).some(pc => accentPcs.includes(pc));
+    const usedBars = new Set<number>();
+    let placed = 0;
+    const tryPlace = (list: number[]) => {
+      for (const i of list) {
+        if (placed >= want) return;
+        if (usedBars.has(barOf(i))) continue;
+        if (placeAccent(i)) { placed++; usedBars.add(barOf(i)); }
       }
-      // ほかに置ける所がなければ、小節の最初の音で外す（音が少ない小節。メロディの最初の音は除く）
-      if (placed.length === 0 && count > 0 && evs.length >= 2 && first > 0 && !keep.has(first) && placeAccent(first)) placed.push(0);
-      positionsOf[letterOf(bar)] ??= placed;
-      first += evs.length;
-    });
+    };
+    tryPlace(longTones.filter(i => !colored(i)));
+    tryPlace(longTones.filter(colored));
   }
 
   // ===== 大きな跳躍を直す =====
@@ -526,8 +553,9 @@ export function generateMelody(
 
   // ===== 最高音を外す音にする =====
   // サビのメロディの最高音を外す音（accent）1つにして、頂点に緊張感を出す（Aメロでは行わない）。毎回試すが、置けないメロディ（最高音がフレーズの
-  // 終わりの主音・最初の音・音域の上端で、上に accent を置けないなど）が約半分あるので、約半分のサビで最高音が外した音になる
-  // （もとから外した音が最高音のメロディを含む。2026-12-09 の計測で 21% → 約48%）。最高音（か、それに近い音）を
+  // 終わりの主音・最初の音・音域の上端で、上に accent を置けないなど）があり、7割ほどのサビで最高音が外した音になる
+  // （もとから外した音が最高音のメロディを含む。2026-12-09 の計測で 21% → 約48%、2026-12-11 にほかの外す音を
+  // ロングトーンだけに減らして約72%）。最高音（か、それに近い音）を
   // 3半音以内の accent に置き換え、それと同じか高いほかの音（くり返しのモチーフの山など。PEAK_LOWER_MAX 個まで）は
   // accent より下の基本の5音へ下げる。次の音は進む先へ下がって順次進行させる（同じ小節の中なら直す）。
   // 跳躍を直したあとに行い、動かした音の前後で JUMP_LIMIT を超えて跳ばない（もとより大きくはしない）。
@@ -574,7 +602,7 @@ export function generateMelody(
         if (isAccent(trial[i - 1]) || isAccent(trial[i + 1])) continue;  // 外した音を続けない
         const changed = trial.map((_, k) => k).filter(k => trial[k] !== midis[k]);
         if (changed.some(k => !leapOk(trial, k) || !leapOk(trial, k + 1))) continue;
-        // 外した音を下げた・直した小節にも、外した音が残る（1小節に数回外す決まりを崩さない）
+        // 外した音を下げた・直した小節にも、外した音が残る（外した音を置いた小節から外した音をなくさない）
         const hasAccent = (m: number[], bar: number) => m.some((x, k) => barOf(k) === bar && isAccent(x));
         if (changed.some(k => hasAccent(midis, barOf(k)) && !hasAccent(trial, barOf(k)))) continue;
         const score = resolution + Math.abs(a - cur) * 0.5 + lowered.length + (cur === top ? 0 : 1) + Math.random() * 0.1;

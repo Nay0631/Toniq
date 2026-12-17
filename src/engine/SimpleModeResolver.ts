@@ -118,12 +118,25 @@ export function rerollDrum(genre: string, mood: string, currentId?: string): Dru
   return pickRandom(candidates);
 }
 
+// 雰囲気でテンポをずらす倍率（ジャンルの「ゆっくり／普通／速い」に掛ける）。
+// 以前はジャンルだけで決まり、「激しい」も「落ち着いた」も同じ速さになっていた
+export const MOOD_TEMPO_FACTOR: Record<string, number> = {
+  "明るい":     1.0,
+  "暗い":       0.95,
+  "切ない":     0.9,
+  "落ち着いた": 0.88,
+  "激しい":     1.12,
+};
+
 export function resolveTempoPreset(
   genre: string,
-  preset: "ゆっくり" | "普通" | "速い"
+  preset: "ゆっくり" | "普通" | "速い",
+  mood?: string
 ): number {
   const presets = tempoPresets as Record<string, Record<string, number>>;
-  return presets[genre]?.[preset] ?? 128;
+  const base   = presets[genre]?.[preset] ?? 128;
+  const factor = mood ? MOOD_TEMPO_FACTOR[mood] ?? 1 : 1;
+  return Math.max(40, Math.min(220, Math.round(base * factor)));
 }
 // ===== サビ（セクション B）の進行 =====
 

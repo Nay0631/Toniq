@@ -100,7 +100,7 @@ src/data/               楽曲データとデータ型
   chord_progressions.json コード進行DB（ディグリー表記）
   drum_patterns.json      ドラムパターンDB（16ステップ。全ジャンル×雰囲気に1件以上）
   easy_mode_table.json    シンプルモード用：ジャンル×雰囲気 → BPM・候補ID
-  tempo_presets.json      ジャンル別テンポプリセット（ゆっくり/普通/速い）
+  tempo_presets.json      ジャンル別テンポプリセット（ゆっくり/普通/速い。シンプルモードは雰囲気の倍率 MOOD_TEMPO_FACTOR を掛ける）
   melody_params.json      ジャンル別メロディ生成パラメータ（リズムテンプレート・フレーズ形式・アクセント音の頻度・標準の音色 instrument など）
   bass_params.json        ジャンル別ベース設定（16ステップのパターン・音色）
   arp_params.json         ジャンル別アルペジオ設定（音色・刻み・パターン・オクターブ数・音の長さ・ローパス・ディレイ）
@@ -157,7 +157,8 @@ src/engine/
 - `chord_progressions.json` には実音（`Am`, `F` など）を書かず、ディグリー（`Im`, `bVI`, `IV` …）＋ `type` ＋ `inversion` ＋ `base_scale` で記述する。
 - 実音への変換はキーが確定した再生・書き出し時点で `resolveChord(degree, type, inversion, key, scale, octave)`（`src/data/degree_resolver.ts`）を通して行う。各 Player や Generator で独自に音名を計算しない。
 - 新しいディグリーやスケールを使う場合は、`degree_resolver.ts` の `SCALE_INTERVALS`（必要なら `CHORD_INTERVALS`）にも追加する。未定義だと実行時に例外になる。スケールを追加するときは、同じファイルの `SCALE_TONES`（メロディの基本の5音 `core` と外す2音 `accent`。メジャー系は 4・7 番目、マイナー系は 2・6 番目を外す）、`format.ts` の `SCALE_LABELS`（表示名）、`Glossary.ts` の `TERMS`（`scale.<スケール>`）にも追加し、`chord_progressions.json` にそのスケールの進行を同じ長さで2つ以上足す（カスタムモードの選択肢は進行DBにあるスケールだけ）。`SCALE_TONES` にない場合、メロディは minor として生成される。
-- メロディはコード構成音を見ずに、スケールの基本の5音で作ってから1小節に数回外す（`accentsPerBar`。Aメロはサビより1回少ない）。サビは最後に最高音を外す音にする（約半分のサビで置ける。`placePeakAccent`）。同じ音の連続は3回まで許す。テクノは `melody_params.json` の `pitchLimit`（2）で使う音を2音に絞る。詳しくは docs/generation.md。
+- メロディはコード構成音を見ずに、スケールの基本の5音で作ってから、ロングトーンだけで外す（`accentBudget`。Aメロは4小節に1回・サビは2小節に1回まで。コードが外す音を含む所は後回し、コードとぶつかる音は使わない。32小節の曲で 8.5 回ほど）。サビは最後に最高音を外す音にする（7割ほどのサビで置ける。`placePeakAccent`）。同じ音の連続は3回まで許す。テクノは `melody_params.json` の `pitchLimit`（2）で使う音を2音に絞る。詳しくは docs/generation.md。
+- 同じセクションの進行が続けて2周するとき、2周目（4周目…）は `songProgression()` が共通音の多い代理コードに置き換える（`SongForm.ts` の `substituteLoop`。1周に2つまで。テクノ・トランスとメジャー・ナチュラルマイナー以外のスケールは置き換えない）。進行DB・試聴・シンプルモードのコード名は1周目のまま。詳しくは docs/generation.md。
 - キー変更は `AppState.key` を変えて再ロードするだけで済む状態を保つ。
 
 ### 3. 状態は AppState.ts で一元管理する
@@ -200,7 +201,7 @@ src/engine/
   - Aメロ（それ以外。試聴・サンプルも）は合いの手（オブリガート）：次の発音まで半小節以上空く所に、発音の1拍あとから8分音符2〜4音のフレーズを G4〜C6 のペンタトニックで入れる（最初と最後はコード構成音、鳴っているメロディと短2度・長7度でぶつけない、次のメロディの発音の前に終わる、サビに食い込まない）。1小節に1つまでで、続く小節には入れない。メロディが細かいジャンル（8bit・テクノ）では Aメロではほとんど鳴らないので、標準アレンジでは主にサビ（とメロディの間が空くジャンルの Aメロ）に置く。
   - 音は grow（`growSounds.counter`。ジャンルの標準は `Grow.ts` の `COUNTER_STANDARD`）。MIDI書き出しも同じ音。ジャンルを足すときは `COUNTER_STANDARD` にも足す（なければローファイの定義）。
 - パーカッション（`PercPlayer.ts`）はドラムに重ねる小さな打楽器（`shaker` / `tambourine` / `conga_high` / `conga_low` / `ride`）。ジャンルごとに Aメロ・サビ（`sectionAt(bar)`）の16ステップのパターン（`PERC_PATTERNS`。`X` = 強く、`x` = 普通、`o` = 弱く、`.` = 休み。ないジャンルはローファイ）で鳴らし、サビのほうをにぎやかにする。音はドラムの音源に合わせ、`"grow"` なら grow の「パーカッション …」のプリセット（`SynthFactory.ts` の `GROW_PERC`）、ワンショット音源（`"sample"`）ならドラムと同じフォルダの `<トラック名>.wav`（`DrumSamples.ts`。ジャンルのフォルダ → `default`。ないトラックは grow）、シンセ（Tone.js。画面では選べず、測定用）ならシンセ（grow を鳴らせないときもシンセ）。ドラムのバスは通さず、150Hz から下を削ってジャンルのキットの高域カット（11kHz より下げない `PERC_LOWPASS_MIN`）だけ通し、全体を `PERC_TRIM_DB`（−6dB）下げる（`createPercKit`）。エンディングの小節では鳴らさず、揺らぎはドラムの揺らぎ（`drumHumanize`）に合わせる。サイドチェインでは沈めない。MIDI書き出しはチャンネル10の別トラック（GM の音の番号。シェイカーは Maracas）。ジャンルを足すときは `PERC_PATTERNS` にも足す。
-- サブベース（`AppState.bassSub`。`null` = ジャンルの標準で `bass_params.json` の `sub`。EDM・トランス・テクノが ON。`SONG_FIELDS` に含む）：ベースの各音を E1〜D#2 にたたんだ高さ（`subMidi`。オクターブ上の `O` もルートになる）で、grow の「サブベース」（なければ Tone.js のサイン）を −6dB（`SUB_LEVEL_DB`）で重ね、本体のベースは 90Hz から下を削る（`BassPlayer.ts`）。カスタムモードの設定タブの「追加パート」欄で選ぶ。音色と同じく再生開始時に反映される（再生中に変えたら再生し直す）。MIDI書き出しはしない。ジャンルを足すときは `bass_params.json` に `sub` も入れる。
+- サブベース（`AppState.bassSub`。`null` = ジャンルの標準で `bass_params.json` の `sub`。EDM・トランス・テクノが ON。`SONG_FIELDS` に含む）：ベースの各音を E1〜D#2 にたたんだ高さ（`subMidi`。オクターブ上の `O` もルートになる）で、grow の「サブベース」（なければ Tone.js のサイン）を −6dB（`SUB_LEVEL_DB`）で重ね、本体のベースは 90Hz から下を削る（`BassPlayer.ts`）。リズムは `bass_params.json` の `subPattern`（あれば本体と別のリズム。EDM・テクノ・トランス）。カスタムモードの設定タブの「追加パート」欄で選ぶ。音色と同じく再生開始時に反映される（再生中に変えたら再生し直す）。MIDI書き出しはしない。ジャンルを足すときは `bass_params.json` に `sub` も入れる。
 - シグネチャー（`SignaturePlayer.ts`）はジャンルの特徴を出す追加パート。EDM = オフビートのコードスタブ、テクノ = アシッド（16ステップ表記 R/O/F、大文字はアクセント）、8bit = 32分音符の高速アルペジオ、ローファイ = レコードノイズ（ヒス＋ランダムなプチプチ音）、ゲームBGM = ブラス、ハウス = シンコペーションのピアノスタブ、トランス = スーパーソウのコードを16分で刻むトランスゲート、アンビエント = うねる風のノイズ、ワルツ = 2・3拍目の後打ちの和音（ズン・チャッ・チャッの「チャッ・チャッ」。「ズン」はベース）、6/8バラード = 和音を3連符で刻むピアノ、シャッフル = 裏から入るピアノのキメ（1・3拍目の3連符の3つ目で引っかけ、2・4拍目の頭で強く）。ジャンルごとに `label` / `create`（Synth とエフェクト）/ `events`（コードごとの発音）を定義する。音色はほかのパートと同じく再生開始時に反映される。MIDI書き出しは未対応。
 - FX / SE（`FxPlayer.ts`）はループの継ぎ目を演出する効果音。種類は `AppState.fxType`（`SONG_FIELDS` に含む）で、`"auto"` はジャンルの標準（`GENRE_FX`）。カスタムモードのドラム欄の下の「FX / SE」で選び、「▷ 試聴」はループの終わりの盛り上げから次のループの頭の1小節まで鳴らす（`Playback.preview("fx")`）。
   - アレンジャーの FX のブロックは1つずつ種類を持てる（`ArrangeBlock.fx`。ブロックのラベルのセレクトで選ぶ。なし = 曲の設定 `fxType`）。鳴らすときは発音時刻にあるブロックを `arrangementBlockAt("fx")`（`LoopArranger.ts`）で調べて種類を決めるので、再生中の変更もすぐ反映される。音源は種類ごとに1つで、曲の設定とアレンジで使う種類を読み込み時に作る（WAV書き出しでは鳴らしている途中に作れないため）。再生中に新しい種類を選んだときは鳴らす直前に作る。

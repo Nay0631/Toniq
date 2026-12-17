@@ -162,6 +162,17 @@ const COUNTER_STANDARD: Record<string, string[]> = {
   "6/8バラード": ["flute", "pluck"],
   "シャッフル":  ["clav", "pluck"],
 };
+// 雰囲気でジャンルの標準を上書きする（ジャンル → 雰囲気 → パート）。ジャンルの音色のままだと雰囲気に合わないものだけ。
+// 同じジャンル・雰囲気の中では、パートどうしで同じプリセットを使わない
+const MOOD_STANDARD: Record<string, Record<string, Partial<Record<GrowPart, string[]>>>> = {
+  "ワルツ": {
+    // 仮面舞踏会のような劇的なワルツ：ブラスで歌い、後打ちは鋭いスタブ、オルゴールの代わりにキーズ
+    "激しい": { melody: ["brass", "lead"], signature: ["stab", "keys"], arp: ["keys", "pluck"], pad: ["hard_pad", "soft_pad"] },
+    // 古い洋館の夜のワルツ：なめらかなリードと暗いドローン（オルゴールはそのまま）
+    "暗い":   { melody: ["legato_lead", "lead"], pad: ["dark_drone", "warm_pad"] },
+  },
+};
+
 // どのパートもジャンルの標準を持つ（プリセットの null = ジャンルの標準）
 const GROW_STANDARD: Record<GrowPart, (genre: string) => string[]> = {
   melody:    genre => MELODY_STANDARD[genre] ?? MELODY_STANDARD["ローファイ"],
@@ -322,8 +333,14 @@ export function growPresetChoices(part: GrowPart, withInit = false): { category:
 }
 
 // パートの、ジャンルの標準の候補（ID。前から順に探す）
-export function growStandardCandidates(part: GrowPart, genre: string): string[] {
-  return GROW_STANDARD[part](genre);
+// 雰囲気で上書きしていればそちら（MOOD_STANDARD）
+export function growStandardCandidates(part: GrowPart, genre: string, mood?: string): string[] {
+  return (mood ? MOOD_STANDARD[genre]?.[mood]?.[part] : undefined) ?? GROW_STANDARD[part](genre);
+}
+
+// 雰囲気で標準の音色を変えるジャンル・雰囲気の組（テスト用）
+export function moodStandardEntries(): { genre: string; mood: string }[] {
+  return Object.entries(MOOD_STANDARD).flatMap(([genre, moods]) => Object.keys(moods).map(mood => ({ genre, mood })));
 }
 
 export function isGrowLoaded(): boolean {
@@ -418,8 +435,8 @@ export function findGrowPreset(...ids: string[]): number {
 }
 
 // パートの、今のジャンルの標準のプリセットの番号（見つからなければ 0 = 初期化）
-export function standardGrowPreset(part: GrowPart, genre: string = getState().genre): number {
-  return Math.max(0, findGrowPreset(...GROW_STANDARD[part](genre)));
+export function standardGrowPreset(part: GrowPart, genre: string = getState().genre, mood: string = getState().mood): number {
+  return Math.max(0, findGrowPreset(...growStandardCandidates(part, genre, mood)));
 }
 
 // AppState に保存しているパートの音作り（preset の null = ジャンルの標準）

@@ -59,8 +59,8 @@
     "明るい": { "bpm": 144, "chord_ids": ["chord_094","chord_002","chord_056"], "drum_ids": ["drum_043","drum_044"] },
     "暗い": { "bpm": 132, "chord_ids": ["chord_095","chord_096","chord_076"], "drum_ids": ["drum_045","drum_046"] },
     "落ち着いた": { "bpm": 112, "chord_ids": ["chord_094","chord_069","chord_097"], "drum_ids": ["drum_043","drum_046"] },
-    "切ない": { "bpm": 120, "chord_ids": ["chord_097","chord_028","chord_011","chord_096"], "drum_ids": ["drum_043","drum_046"] },
-    "激しい": { "bpm": 168, "chord_ids": ["chord_095","chord_075","chord_096"], "drum_ids": ["drum_045","drum_044"] }
+    "切ない": { "bpm": 120, "chord_ids": ["chord_097","chord_028","chord_100","chord_096"], "drum_ids": ["drum_043","drum_046"] },
+    "激しい": { "bpm": 168, "chord_ids": ["chord_095","chord_075","chord_096","chord_112","chord_113"], "drum_ids": ["drum_045","drum_044"] }
   },
   "6/8バラード": {
     "明るい": { "bpm": 72, "chord_ids": ["chord_098","chord_042","chord_099"], "drum_ids": ["drum_047","drum_049"] },

@@ -32,7 +32,7 @@ import { exportMidi } from "../src/engine/MidiExporter";
 import { saveOutput } from "../src/engine/OutputFiles";
 import { songMetrics, QUALITY_RULES, STRONG_CLASH_LIMIT, MelodyMetrics } from "../src/engine/QualityCheck";
 import type { ChordProgression } from "../src/data/types";
-import { noteToMidi, voiceProgression, VOICING_RANGES } from "../src/data/degree_resolver";
+import { noteToMidi, voiceProgression, VOICING_RANGES, resolveChord, chordKey } from "../src/data/degree_resolver";
 import { chords, drums, resetState, seededRandom } from "./helpers";
 
 const GENRES = ["EDM", "8bit", "ローファイ", "ゲームBGM", "テクノ", "ハウス", "トランス", "アンビエント", "ワルツ", "6/8バラード", "シャッフル"];
@@ -433,10 +433,37 @@ describe("コードのボイシング（どの拍子でも、鳴っているコ�
       });
       // 小節の中の割合で同じ位置（4/4 の 16 マス）に直して選んだ転回形と同じになる
       const scaled   = melody.map(m => ({ midi: m.midi, start: (m.start * 16) / BAR, end: (m.end * 16) / BAR }));
-      const expected = voiceProgression(p, "A", VOICING_RANGES.chord, { melody: scaled });
+      const expected = voiceProgression(p, "A", VOICING_RANGES.chord, { melody: scaled, thin: { rootless: false } });
       expect(chordEvents(p, "A").map(h => h.notes), base.id).toEqual(expected);
-      if (JSON.stringify(voiceProgression(p, "A", VOICING_RANGES.chord, { melody })) !== JSON.stringify(expected)) misplaced++;
+      if (JSON.stringify(voiceProgression(p, "A", VOICING_RANGES.chord, { melody, thin: { rootless: false } })) !== JSON.stringify(expected)) misplaced++;
     }
     if (meter !== "4/4") expect(misplaced).toBeGreaterThan(0);  // 確かめる意味のある曲がある
+  });
+
+  it("ベースが ON なら、4音以上のコードはルートを抜いた並びも持つ（OFF ならルートを抜かない）", () => {
+    const base = chords.find(c => c.length_bars === 4 && c.progression.some(d => ["maj7", "min7", "dom7"].includes(d.type)))!;
+    song("4/4", "EDM");
+    setState({ chordPattern: base, chorusPattern: null, melodyNotes: [], chorusMelodyNotes: [] });
+    const p = songProgression()!;
+    const root = (i: number) => {
+      const d = p.progression[i];
+      return noteToMidi(resolveChord(d.degree, d.type, 0, chordKey("A", d), p.base_scale, 4).notes[0]) % 12;
+    };
+    const indexOf = (sixteenth: number) => p.progression.findIndex(d => (d.bar - 1) * 16 <= sixteenth && sixteenth < (d.bar - 1 + d.duration_bars) * 16);
+
+    setState({ parts: { ...getState().parts, bass: true } });
+    let checked = 0;
+    for (const h of chordEvents(p, "A")) {
+      const i = indexOf(h.sixteenth);
+      expect(h.notes.map(n => noteToMidi(n) % 12)).toContain(root(i));
+      if (h.notes.length >= 4) {
+        expect(h.rootless.map(n => noteToMidi(n) % 12)).not.toContain(root(i));
+        checked++;
+      }
+    }
+    expect(checked).toBeGreaterThan(0);
+
+    setState({ parts: { ...getState().parts, bass: false } });
+    for (const h of chordEvents(p, "A")) expect(h.rootless).toEqual(h.notes);
   });
 });

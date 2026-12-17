@@ -10,8 +10,8 @@ vi.mock("../src/engine/SynthFactory", () => ({ createDrumKit: vi.fn(), createPer
 vi.mock("../src/engine/OutputFiles", () => ({ saveOutput: vi.fn() }));
 
 import { Midi } from "@tonejs/midi";
-import { songProgression, songMelody, getSections, endingBar } from "../src/engine/SongForm";
-import { bassNotes } from "../src/engine/BassPlayer";
+import { songProgression, songMelody, getSections, endingBar, substituteLoop } from "../src/engine/SongForm";
+import { bassNotes, subNotes } from "../src/engine/BassPlayer";
 import { exportMidi, durationToBeats } from "../src/engine/MidiExporter";
 import { saveOutput } from "../src/engine/OutputFiles";
 import { swungBeats, SWING_MAX } from "../src/engine/Groove";
@@ -48,6 +48,13 @@ function song(length: number, options: { genre?: string; ending?: boolean; choru
   return base;
 }
 
+// 周回 loop のコードの並び（同じセクションの2周目・4周目…は代理コード。SongForm.ts の substituteLoop）
+function loopChords(sections: string[], loop: number, source: ChordProgression) {
+  let run = 0;
+  for (let i = 1; i <= loop; i++) run = sections[i] === sections[i - 1] ? run + 1 : 0;
+  return run % 2 === 1 ? substituteLoop(source.progression, source.base_scale, getState().genre) : source.progression;
+}
+
 describe("songProgression（曲全体のコードの並び）", () => {
   it.each([2, 4, 8])("%i 小節の進行：周回ごとにセクションの進行を並べ、最後の小節はエンディングの主和音", length => {
     const base = song(length);
@@ -66,8 +73,9 @@ describe("songProgression（曲全体のコードの並び）", () => {
       const loop = Math.floor((c.bar - 1) / length);
       expect(c.section).toBe(sections[loop]);
       const source = sections[loop] === "B" ? chorus : base;
-      const original = source.progression.find(o => o.bar === c.bar - loop * length)!;
+      const original = loopChords(sections, loop, source).find(o => o.bar === c.bar - loop * length)!;
       expect(c.degree).toBe(original.degree);
+      expect(c.type).toBe(original.type);
       expect(c.bar - 1 + c.duration_bars).toBeLessThanOrEqual(end);
     }
 
@@ -87,6 +95,7 @@ describe("songProgression（曲全体のコードの並び）", () => {
   it.each([
     ["major", "major"], ["mixolydian", "major"], ["lydian", "major"], ["major_pentatonic", "major"], ["whole_tone", "aug"],
     ["minor", "minor"], ["dorian", "minor"], ["phrygian", "minor"], ["harmonic_minor", "minor"], ["melodic_minor", "minor"],
+    ["minor_pentatonic", "minor"],
   ])("エンディングの主和音：%s は %s", (scale, type) => {
     const bases = chords.filter(c => c.base_scale === scale);
     expect(bases.length).toBeGreaterThan(0);
@@ -136,7 +145,8 @@ describe("songProgression（曲全体のコードの並び）", () => {
     const sections = getSections();
     expect(sections).toContain("B");
     for (const c of p.progression.filter(c => !c.ending)) {
-      const original = base.progression.find(o => o.bar === ((c.bar - 1) % 4) + 1)!;
+      const loop = Math.floor((c.bar - 1) / 4);
+      const original = loopChords(sections, loop, base).find(o => o.bar === ((c.bar - 1) % 4) + 1)!;
       expect(c.degree).toBe(original.degree);
     }
 
@@ -144,6 +154,56 @@ describe("songProgression（曲全体のコードの並び）", () => {
     setState({ chorusPattern: chords.find(c => c.length_bars === 8)! });
     expect(songProgression()!.progression.filter(c => !c.ending).map(c => c.degree))
       .toEqual(p.progression.filter(c => !c.ending).map(c => c.degree));
+  });
+
+  it("同じセクションの2周目は代理コード（1周に2つまで）、1周目・別のセクションのあとは元の進行", () => {
+    const base = chords.find(c => c.base_scale === "major" && c.length_bars === 4
+      && ["I", "IV", "V"].every(d => c.progression.some(x => x.degree === d && ["major", "maj7", "dom7"].includes(x.type))))!;
+    song(4, { genre: "ローファイ", chorus: false, ending: false });
+    setState({ chordPattern: base });
+    const sections = getSections();
+    const p = songProgression()!;
+    const loop = (i: number) => p.progression.filter(c => Math.floor((c.bar - 1) / 4) === i);
+    let run = 0, substituted = 0;
+    sections.forEach((section, i) => {
+      run = i > 0 && sections[i - 1] === section ? run + 1 : 0;  // 同じセクションが何周続いたか（0 = 1周目）
+      const changed = loop(i).filter((c, j) => c.degree !== base.progression[j].degree || c.type !== base.progression[j].type);
+      if (run % 2 === 0) expect(changed, `周回 ${i}`).toHaveLength(0);
+      else {
+        expect(changed.length, `周回 ${i}`).toBeGreaterThan(0);
+        expect(changed.length).toBeLessThanOrEqual(2);
+        substituted++;
+      }
+    });
+    expect(substituted).toBeGreaterThan(0);
+    // 2周目：V → V7(13) を最優先、周回の最初の I は置き換えない
+    const run2 = sections.findIndex((sec, i) => i > 0 && sections[i - 1] === sec);
+    const v = loop(run2).find(c => c.degree === "V");
+    expect(v?.type).toBe("dom13");
+    expect(loop(run2)[0].degree).toBe(base.progression[0].degree);
+  });
+
+  it("代理コード：メジャー・マイナーの置き換え、前後と同じディグリーにしない、テクノ・トランス・ほかのスケールは置き換えない", () => {
+    const c = (bar: number, degree: string, type: string) => ({ bar, degree, type, inversion: 0, duration_bars: 1 });
+    const major = [c(1, "I", "major"), c(2, "IV", "major"), c(3, "V", "dom7"), c(4, "I", "maj7")];
+    expect(substituteLoop(major, "major", "ローファイ").map(x => `${x.degree}:${x.type}`))
+      .toEqual(["I:major", "IIm:min7", "V:dom13", "I:maj7"]);  // 2つまで（V・IV が先）
+    const minor = [c(1, "Im", "minor"), c(2, "bVI", "major"), c(3, "bVII", "major"), c(4, "Im", "minor")];
+    expect(substituteLoop(minor, "minor", "ローファイ").map(x => `${x.degree}:${x.type}`))
+      .toEqual(["Im:minor", "IVm:min7", "bVII:major", "bIII:maj7"]);
+    // IV の隣が IIm なら IIm7 にしない（同じコードが続くため）
+    const nextToIIm = [c(1, "I", "major"), c(2, "IV", "major"), c(3, "IIm", "minor"), c(4, "I", "major")];
+    expect(substituteLoop(nextToIIm, "major", "ローファイ")[1].degree).toBe("IV");
+    for (const genre of ["テクノ", "トランス"]) expect(substituteLoop(major, "major", genre)).toEqual(major);
+    expect(substituteLoop(major, "dorian", "ローファイ")).toEqual(major);
+  });
+
+  it("代理コードはどのキーでも実音にできる", () => {
+    for (const base of chords) {
+      for (const sub of substituteLoop(base.progression, base.base_scale, "ローファイ")) {
+        for (const key of Object.keys(NOTE_INDEX)) expect(() => resolveChord(sub.degree, sub.type, 0, key, base.base_scale)).not.toThrow();
+      }
+    }
   });
 
   it("試聴・サンプル中はコード進行1周をそのまま返す", () => {
@@ -206,6 +266,30 @@ describe("bassNotes（ベースの音の並び）", () => {
     expect(rel(0)).toEqual([0, 3, 7, 9, 10, 9, 7, 3]);   // Im7：短3度
     expect(rel(1)).toEqual([0, 3, 7, 9, 10, 9, 7, 3]);   // IVm7
     expect(rel(3)).toEqual([0, 4, 7, 9, 12, 10, 9, 7]);  // 最後の小節（V7）は fill：長3度・オクターブまで上がって下りる
+  });
+
+  it("サブベースのリズム：subPattern のあるジャンルは全小節でそのリズム（フィルも使わない）、ないジャンルは null", () => {
+    const params = bassParams as Record<string, { subPattern?: string }>;
+    const withSub = GENRES.filter(g => params[g].subPattern);
+    expect(withSub.length).toBeGreaterThan(0);
+    for (const genre of GENRES) {
+      song(4, { genre, ending: false });
+      const p = songProgression()!;
+      const sub = subNotes(p, "A");
+      const pattern = params[genre].subPattern;
+      if (!pattern) { expect(sub, genre).toBeNull(); continue; }
+      const onsets = [...pattern].flatMap((ch, i) => ch === "R" ? [i] : []);
+      for (let bar = 0; bar < 32; bar++) {
+        const inBar = sub!.filter(n => Math.floor(n.sixteenth / 16) === bar);
+        expect(inBar.map(n => n.sixteenth % 16), `${genre} 小節 ${bar}`).toEqual(onsets);
+        // ルート（本体のベースと同じ高さの基準）
+        const chord = p.progression.find(c => bar >= c.bar - 1 && bar < c.bar - 1 + c.duration_bars)!;
+        const root = noteToMidi(resolveChord(chord.degree, chord.type, 0, "A", p.base_scale, 2).notes[0]) % 12;
+        for (const n of inBar) expect(noteToMidi(n.note) % 12).toBe(root);
+      }
+      // 本体と違うリズム
+      expect(JSON.stringify(sub!.map(n => [n.sixteenth, n.length]))).not.toBe(JSON.stringify(bassNotes(p, "A").map(n => [n.sixteenth, n.length])));
+    }
   });
 
   it("エンディングの小節はルートの全音符1つ", () => {

@@ -369,7 +369,7 @@ export function newSong(): void {
   const s = getState();
   const result = resolveSimpleMode(s.genre, s.mood);
   setState({
-    bpm:          resolveTempoPreset(s.genre, s.tempoPreset as "ゆっくり" | "普通" | "速い"),
+    bpm:          resolveTempoPreset(s.genre, s.tempoPreset as "ゆっくり" | "普通" | "速い", s.mood),
     chordPattern: result.chordPattern,
     chorusPattern: pickChorus(result.chordPattern, s.genre, s.mood),
     drumPattern:  result.drumPattern,

@@ -1860,5 +1860,98 @@
     ],
     "chord_rhythm": { "pattern": "whole", "description": "全音符" },
     "notes": "IV7 を IVm7 に変えて一瞬だけ暗くしてから I7 に戻る。ゴスペルやソウルのような哀愁が出る。"
+  },
+  {
+    "id": "chord_109",
+    "name": "マイナーペンタの夜（Im7-bIIIadd9-IVsus4-bVIIsus2）",
+    "mood": ["切ない", "落ち着いた", "暗い"],
+    "genre": ["ローファイ", "アンビエント"],
+    "bpm_range": { "min": 60, "max": 100 },
+    "base_scale": "minor_pentatonic",
+    "length_bars": 4,
+    "progression": [
+      { "bar": 1, "degree": "Im",    "type": "min7", "inversion": 0, "duration_bars": 1 },
+      { "bar": 2, "degree": "bIII",  "type": "add9", "inversion": 0, "duration_bars": 1 },
+      { "bar": 3, "degree": "IV",    "type": "sus4", "inversion": 0, "duration_bars": 1 },
+      { "bar": 4, "degree": "bVII",  "type": "sus2", "inversion": 0, "duration_bars": 1 }
+    ],
+    "chord_rhythm": { "pattern": "whole", "description": "全音符" },
+    "notes": "マイナーペンタトニックの5音でできたコードだけを使う、ぶつかりのない少し寂しい響き。"
+  },
+  {
+    "id": "chord_110",
+    "name": "マイナーペンタの霧（Im7-IVsus2-bVIIsus4-Im7）",
+    "mood": ["暗い", "落ち着いた"],
+    "genre": ["アンビエント", "ローファイ"],
+    "bpm_range": { "min": 56, "max": 96 },
+    "base_scale": "minor_pentatonic",
+    "length_bars": 4,
+    "progression": [
+      { "bar": 1, "degree": "Im",    "type": "min7", "inversion": 0, "duration_bars": 1 },
+      { "bar": 2, "degree": "IV",    "type": "sus2", "inversion": 0, "duration_bars": 1 },
+      { "bar": 3, "degree": "bVII",  "type": "sus4", "inversion": 0, "duration_bars": 1 },
+      { "bar": 4, "degree": "Im",    "type": "min7", "inversion": 0, "duration_bars": 1 }
+    ],
+    "chord_rhythm": { "pattern": "whole", "description": "全音符" },
+    "notes": "sus のコードで3度をぼかし、Im7 に戻る。霧の中のような、行き先の見えない響き。"
+  },
+  {
+    "id": "chord_111",
+    "name": "マイナーペンタの鼓動（Im7-bVIIsus2-bIII-IVsus2）",
+    "mood": ["激しい", "切ない"],
+    "genre": ["ゲームBGM", "ローファイ"],
+    "bpm_range": { "min": 80, "max": 140 },
+    "base_scale": "minor_pentatonic",
+    "length_bars": 4,
+    "progression": [
+      { "bar": 1, "degree": "Im",    "type": "min7",  "inversion": 0, "duration_bars": 1 },
+      { "bar": 2, "degree": "bVII",  "type": "sus2",  "inversion": 0, "duration_bars": 1 },
+      { "bar": 3, "degree": "bIII",  "type": "major", "inversion": 0, "duration_bars": 1 },
+      { "bar": 4, "degree": "IV",    "type": "sus2",  "inversion": 0, "duration_bars": 1 }
+    ],
+    "chord_rhythm": { "pattern": "whole", "description": "全音符" },
+    "notes": "bIII の長三和音で一瞬だけ明るくしてから、IVsus2 で Im7 へ戻る力をためる。"
+  },
+  {
+    "id": "chord_112",
+    "name": "嵐のワルツ（Im-bVI-bVII-Im-IVm-bVI-bVII-Im）",
+    "mood": ["激しい", "暗い"],
+    "genre": ["ワルツ"],
+    "bpm_range": { "min": 130, "max": 190 },
+    "base_scale": "minor",
+    "length_bars": 8,
+    "progression": [
+      { "bar": 1, "degree": "Im",    "type": "minor", "inversion": 0, "duration_bars": 1 },
+      { "bar": 2, "degree": "bVI",   "type": "major", "inversion": 0, "duration_bars": 1 },
+      { "bar": 3, "degree": "bVII",  "type": "major", "inversion": 0, "duration_bars": 1 },
+      { "bar": 4, "degree": "Im",    "type": "minor", "inversion": 0, "duration_bars": 1 },
+      { "bar": 5, "degree": "IVm",   "type": "minor", "inversion": 0, "duration_bars": 1 },
+      { "bar": 6, "degree": "bVI",   "type": "major", "inversion": 0, "duration_bars": 1 },
+      { "bar": 7, "degree": "bVII",  "type": "major", "inversion": 0, "duration_bars": 1 },
+      { "bar": 8, "degree": "Im",    "type": "minor", "inversion": 0, "duration_bars": 1 }
+    ],
+    "chord_rhythm": { "pattern": "whole", "description": "全音符" },
+    "notes": "bVI・bVII と駆け上がって Im に戻るのをくり返す、嵐の中で踊るような勢いのある短調のワルツ。"
+  },
+  {
+    "id": "chord_113",
+    "name": "疾走する円舞（Im-bVII-bVI-bVII-Im-IVm-bVI-bVII）",
+    "mood": ["激しい", "切ない"],
+    "genre": ["ワルツ"],
+    "bpm_range": { "min": 140, "max": 190 },
+    "base_scale": "minor",
+    "length_bars": 8,
+    "progression": [
+      { "bar": 1, "degree": "Im",    "type": "minor", "inversion": 0, "duration_bars": 1 },
+      { "bar": 2, "degree": "bVII",  "type": "major", "inversion": 0, "duration_bars": 1 },
+      { "bar": 3, "degree": "bVI",   "type": "major", "inversion": 0, "duration_bars": 1 },
+      { "bar": 4, "degree": "bVII",  "type": "major", "inversion": 0, "duration_bars": 1 },
+      { "bar": 5, "degree": "Im",    "type": "minor", "inversion": 0, "duration_bars": 1 },
+      { "bar": 6, "degree": "IVm",   "type": "minor", "inversion": 0, "duration_bars": 1 },
+      { "bar": 7, "degree": "bVI",   "type": "major", "inversion": 0, "duration_bars": 1 },
+      { "bar": 8, "degree": "bVII",  "type": "major", "inversion": 0, "duration_bars": 1 }
+    ],
+    "chord_rhythm": { "pattern": "whole", "description": "全音符" },
+    "notes": "bVII で終わって次の周の Im へ駆け込む。くるくる回り続ける、切迫した激しいワルツ。"
   }
 ]

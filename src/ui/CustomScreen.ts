@@ -160,7 +160,7 @@ export function initCustomScreen(): void {
   $select("c-genre").addEventListener("change", async e => {
     const genre = (e.target as HTMLSelectElement).value;
     const s = getState();
-    const bpm = s.tempoPreset === "custom" ? s.bpm : resolveTempoPreset(genre, s.tempoPreset);
+    const bpm = s.tempoPreset === "custom" ? s.bpm : resolveTempoPreset(genre, s.tempoPreset, s.mood);
     const drumCategory = DRUM_CATEGORIES.includes(genre) ? genre : s.drumCategory;
     setState({ genre, bpm, drumCategory });
     // 拍子がジャンルの標準のままなら、新しいジャンルの標準に合わせる（ワルツ = 3/4、6/8バラード = 3連符）

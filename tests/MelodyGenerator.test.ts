@@ -1,6 +1,6 @@
 import { describe, it, expect, afterEach } from "vitest";
 import {
-  generateMelody, noteToMidi, timeToUnits, durationToUnits, unitsToDuration, unitsToTime, MelodyNote, JUMP_LIMIT, accentsPerBar,
+  generateMelody, noteToMidi, timeToUnits, durationToUnits, unitsToDuration, unitsToTime, MelodyNote, JUMP_LIMIT, accentBudget,
 } from "../src/engine/MelodyGenerator";
 import { resolveChord, NOTE_INDEX, SCALE_TONES } from "../src/data/degree_resolver";
 import melodyParams from "../src/data/melody_params.json";
@@ -115,8 +115,14 @@ describe("基本の5音と外す音", () => {
   const degree = (midi: number, key: string) => ((midi - NOTE_INDEX[key]) % 12 + 12) % 12;
   const free = GENRES.filter(g => !params[g].pitchLimit);
 
-  it.each(free)("%s：基本の5音で作り、サビは音が3つ以上・Aメロは4つ以上の小節にほぼ必ず外す音（accent）を1つ以上入れる", genre => {
-    let bars = 0, withAccent = 0;
+  // コードの構成音（ピッチクラス）。位置は進行の頭からのマス（4/4）
+  const chordPcsAt = (prog: ReturnType<typeof chordById>, key: string, unit: number) => {
+    const bar = Math.floor(unit / 16) + 1;
+    const c = prog.progression.find(c => c.bar <= bar && bar < c.bar + c.duration_bars)!;
+    return resolveChord(c.degree, c.type, 0, key, prog.base_scale).notes.map(n => NOTE_INDEX[n.replace(/-?\d+$/, "")]);
+  };
+
+  it.each(free)("%s：基本の5音で作り、外す音（accent）は回数の上限まで・ロングトーンだけで、コードとぶつけない", genre => {
     let seed = 1;
     for (const prog of chords.filter(c => c.genre.includes(genre))) {
       for (const section of ["A", "B"] as const) {
@@ -126,16 +132,18 @@ describe("基本の5音と外す音", () => {
         const accents = Object.keys(tones.accent).map(Number);
         for (const n of played) expect([...tones.core, ...accents]).toContain(degree(n.midi, key));
         if (accents.length === 0) continue;  // 外す音のないスケール（メジャーペンタトニック・全音音階）
-        // 終止のある最後の小節は数えない
-        for (let bar = 0; bar < prog.length_bars - 1; bar++) {
-          const inBar = played.filter(n => Math.floor(n.start / 16) === bar);
-          if (inBar.length < (section === "B" ? 3 : 4)) continue;  // Aメロはサビより1回少ない（音が3つまでの小節は外さない）
-          bars++;
-          if (inBar.some(n => accents.includes(degree(n.midi, key)))) withAccent++;
+        const outside = played.filter(n => accents.includes(degree(n.midi, key)));
+        // サビは最高音を外す音にすることがある（placePeakAccent）ので1つ多くてよい。Aメロではしない
+        expect(outside.length, `${genre} ${prog.id} ${section}`).toBeLessThanOrEqual(accentBudget(prog.length_bars, section) + (section === "B" ? 1 : 0));
+        if (section !== "A") continue;
+        for (const n of outside) {
+          expect(n.units, `${genre} ${prog.id}`).toBeGreaterThanOrEqual(4);
+          const pcs = chordPcsAt(prog, key, n.start);
+          expect(pcs).not.toContain(n.midi % 12);
+          expect(pcs).not.toContain((n.midi + 11) % 12);
         }
       }
     }
-    if (bars > 0) expect(withAccent / bars, `${genre} ${withAccent}/${bars}`).toBeGreaterThan(0.95);
   });
 
   // ジャンル・進行ごとに Aメロ・サビを作り、外した音の割合と、最高音が外した音1つになったメロディの数を数える
@@ -161,10 +169,11 @@ describe("基本の5音と外す音", () => {
     return stat;
   }
 
-  it("約半分のサビで最高音が外す音（accent）1つになる（Aメロでは最高音を外す音にしない）", () => {
+  it("多くのサビで最高音が外す音（accent）1つになる（Aメロでは最高音を外す音にしない）", () => {
     const { A, B } = accentStats();
-    expect(B.peaks / B.melodies, `${B.peaks}/${B.melodies}`).toBeGreaterThan(0.4);
-    expect(B.peaks / B.melodies, `${B.peaks}/${B.melodies}`).toBeLessThan(0.6);
+    // 2026-12-11 の計測で約72%（置けないのは最高音がフレーズの終わりの主音・最初の音・音域の上端のときなど）
+    expect(B.peaks / B.melodies, `${B.peaks}/${B.melodies}`).toBeGreaterThan(0.55);
+    expect(B.peaks / B.melodies, `${B.peaks}/${B.melodies}`).toBeLessThan(0.9);
     expect(A.peaks / A.melodies, `${A.peaks}/${A.melodies}`).toBeLessThan(0.3);
   });
 
@@ -173,9 +182,15 @@ describe("基本の5音と外す音", () => {
     expect(A.accents / A.notes).toBeLessThan(B.accents / B.notes * 0.75);
   });
 
-  it("1小節で外す回数は小節の音の数で決め、Aメロはサビより1回少ない", () => {
-    expect([1, 2, 3, 4, 7, 8].map(n => accentsPerBar(n))).toEqual([0, 1, 1, 2, 2, 3]);
-    expect([1, 2, 3, 4, 7, 8].map(n => accentsPerBar(n, "A"))).toEqual([0, 0, 0, 1, 1, 2]);
+  it("外す回数の上限は、Aメロが4小節に1回・サビが2小節に1回（サビは1回以上）", () => {
+    expect([1, 2, 4, 8].map(n => accentBudget(n, "A"))).toEqual([0, 0, 1, 2]);
+    expect([1, 2, 4, 8].map(n => accentBudget(n, "B"))).toEqual([1, 1, 2, 4]);
+  });
+
+  it("外す音は曲全体で使われる（ロングトーンがあるメロディの多くで1回以上）", () => {
+    const { A, B } = accentStats();
+    expect(A.accents).toBeGreaterThan(0);
+    expect(B.accents / B.melodies).toBeGreaterThan(1);
   });
 
   it("同じ音の連続も使う", () => {
