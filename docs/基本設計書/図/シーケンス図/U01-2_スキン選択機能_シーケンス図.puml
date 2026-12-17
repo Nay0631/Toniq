@@ -7,7 +7,7 @@ boundary ":設定画面" as L2
 control ":見た目設定" as L3
 entity ":アプリの状態" as L4
 entity ":端末の設定データ" as L5
-boundary ":カスタムモード画面" as L6
+control ":再生" as L6
 
 L1 -> L2 : スキンを押下する() : void
 activate L2
@@ -19,9 +19,32 @@ deactivate L4
 L3 -> L5 : スキンを保存する() : void
 activate L5
 deactivate L5
-L3 -> L6 : カスタムモードの見た目を変える() : void
-activate L6
-deactivate L6
+L3 -> L2 : すべての画面の見た目を変え、説明を表示する() : void
+activate L2
+note right of L2 : カスタムモードの部品は形も変わる。\n配色（ライト／ダーク）にも合わせる
+deactivate L2
+opt 植物
+  L3 -> L5 : 植物の育ち具合を取得する() : void
+  activate L5
+  deactivate L5
+  L3 -> L2 : つるを育ち具合まで伸ばす() : void
+  activate L2
+  deactivate L2
+  loop 植物のスキンを選んでいる間
+    L3 -> L6 : 再生しているかを確かめる() : void
+    activate L6
+    deactivate L6
+    opt 再生中（試聴・サンプルを含む）
+      L3 -> L2 : つるを伸ばし、葉・花を開く() : void
+      activate L2
+      deactivate L2
+      L3 -> L5 : 植物の育ち具合を保存する() : void
+      activate L5
+      note right of L5 : 数秒ごとと止めたときに保存する
+      deactivate L5
+    end
+  end
+end
 deactivate L3
 deactivate L2
 
