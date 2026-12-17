@@ -236,7 +236,7 @@ describe("scaleTriad（スケールの主和音）と、スケールの試聴の
   it.each([
     ["major", [0, 4, 7]], ["mixolydian", [0, 4, 7]], ["lydian", [0, 4, 7]], ["major_pentatonic", [0, 4, 7]],
     ["minor", [0, 3, 7]], ["dorian", [0, 3, 7]], ["phrygian", [0, 3, 7]], ["harmonic_minor", [0, 3, 7]], ["melodic_minor", [0, 3, 7]],
-    ["blues", [0, 3, 7]], ["whole_tone", [0, 4, 8]],
+    ["blues", [0, 3, 7]], ["whole_tone", [0, 4, 8]], ["minor_pentatonic", [0, 3, 7]],
   ])("%s は %j", (scale, triad) => {
     expect(scaleTriad(scale as string)).toEqual(triad);
   });
@@ -254,6 +254,7 @@ describe("scaleTriad（スケールの主和音）と、スケールの試聴の
     const names = (scale: string) => scalePreviewChord("C", scale).map(m => midiToNote(m).slice(0, -1));
     expect(names("blues")).toEqual(["C", "D#", "G"]);
     expect(names("major_pentatonic")).toEqual(["C", "E", "G"]);
+    expect(names("minor_pentatonic")).toEqual(["C", "D#", "G"]);
     expect(names("whole_tone")).toEqual(["C", "E", "G#"]);
   });
 });

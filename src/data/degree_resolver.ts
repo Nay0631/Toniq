@@ -40,6 +40,9 @@ const SCALE_INTERVALS: Record<string, Record<string, number>> = {
   lydian:         { I:0, II:2, III:4, "#IV":6, V:7, VI:9, VII:11, IIIm:4, VIm:9, VIIm:11 },
   // メジャーペンタトニック（5音）。コードの根音はメジャーと同じ。メロディは5音だけで作る
   major_pentatonic: { I:0, II:2, III:4, IV:5, V:7, VI:9, VII:11, IIm:2, IIIm:4, VIm:9 },
+  // マイナーペンタトニック（5音。1・♭3・4・5・♭7）。コードの根音はスケールの5音だけで、
+  // 5音でできたコード（Im7・bIII・bIIIadd9・IVsus2/sus4・bVIIsus2/sus4）を使う。メロディは5音だけで作る
+  minor_pentatonic: { I:0, Im:0, bIII:3, IV:5, V:7, bVII:10 },
   // 全音音階（6音。どの音の間も全音）。コードは増三和音（aug / aug7）
   whole_tone:     { I:0, II:2, III:4, "#IV":6, "#V":8, bVII:10 },
   // ブルース：コードはセブンス（I7・IV7・V7。マイナーブルースは Im7・IVm7）。メロディはマイナーペンタトニック＋ブルーノート（SCALE_TONES）。
@@ -69,6 +72,7 @@ export const SCALE_TONES: Record<string, ScaleTones> = {
   lydian:         { core: [0, 2, 4, 7, 9],  accent: { 6: [7, 4], 11: [0, 9] } },
   // 5音・6音のスケールは外す音がない（スケールの音だけで作る）
   major_pentatonic: { core: [0, 2, 4, 7, 9], accent: {} },
+  minor_pentatonic: { core: [0, 3, 5, 7, 10], accent: {} },
   whole_tone:     { core: [0, 2, 4, 6, 8, 10], accent: {} },
   // ブルース：基本の5音はマイナーペンタトニック。外す音は ♭5（ブルーノート。5度か4度へ）と2度（主音か短3度へ）
   blues:          { core: [0, 3, 5, 7, 10], accent: { 6: [7, 5], 2: [0, 3] } },

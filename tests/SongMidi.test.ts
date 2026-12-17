@@ -95,6 +95,7 @@ describe("songProgression（曲全体のコードの並び）", () => {
   it.each([
     ["major", "major"], ["mixolydian", "major"], ["lydian", "major"], ["major_pentatonic", "major"], ["whole_tone", "aug"],
     ["minor", "minor"], ["dorian", "minor"], ["phrygian", "minor"], ["harmonic_minor", "minor"], ["melodic_minor", "minor"],
+    ["minor_pentatonic", "minor"],
   ])("エンディングの主和音：%s は %s", (scale, type) => {
     const bases = chords.filter(c => c.base_scale === scale);
     expect(bases.length).toBeGreaterThan(0);

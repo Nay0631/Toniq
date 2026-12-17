@@ -27,6 +27,7 @@ export const SCALE_LABELS: Record<string, string> = {
   mixolydian: "ミクソリディアン",
   lydian:     "リディアン",
   major_pentatonic: "メジャーペンタトニック",
+  minor_pentatonic: "マイナーペンタトニック",
   whole_tone: "全音音階",
   blues:      "ブルース",
 };

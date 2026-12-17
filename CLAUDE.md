@@ -100,7 +100,7 @@ src/data/               楽曲データとデータ型
   chord_progressions.json コード進行DB（ディグリー表記）
   drum_patterns.json      ドラムパターンDB（16ステップ。全ジャンル×雰囲気に1件以上）
   easy_mode_table.json    シンプルモード用：ジャンル×雰囲気 → BPM・候補ID
-  tempo_presets.json      ジャンル別テンポプリセット（ゆっくり/普通/速い）
+  tempo_presets.json      ジャンル別テンポプリセット（ゆっくり/普通/速い。シンプルモードは雰囲気の倍率 MOOD_TEMPO_FACTOR を掛ける）
   melody_params.json      ジャンル別メロディ生成パラメータ（リズムテンプレート・フレーズ形式・アクセント音の頻度・標準の音色 instrument など）
   bass_params.json        ジャンル別ベース設定（16ステップのパターン・音色）
   arp_params.json         ジャンル別アルペジオ設定（音色・刻み・パターン・オクターブ数・音の長さ・ローパス・ディレイ）
