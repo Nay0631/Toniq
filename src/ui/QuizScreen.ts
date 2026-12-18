@@ -5,7 +5,7 @@ import { setNoteNames } from "./Preferences";
 import {
   QUIZ_CATEGORIES, QUIZ_MODES, NOTES, displayNote, QuizMode, QuizSetting, Question, QuizAnswer,
 } from "../quiz/QuizModes";
-import { stopQuizSound } from "../quiz/QuizAudio";
+import { playKeyNote, stopQuizSound } from "../quiz/QuizAudio";
 
 const $ = (id: string) => document.getElementById(id)!;
 
@@ -91,7 +91,8 @@ function buildKeyboard(octaves: number, onPress?: (note: string, key: HTMLElemen
     key.dataset.note = note;
     key.dataset.abs = String(octave * 12 + semi);
     key.textContent = displayNote(note);
-    if (onPress) key.addEventListener("click", () => onPress(note, key));
+    // 押した鍵盤の音を鳴らす（1オクターブ目の C = C4）。聴いた音と比べながら答えられるように
+    if (onPress) key.addEventListener("click", () => { playKeyNote(60 + octave * 12 + semi); onPress(note, key); });
     piano.appendChild(key);
   };
 

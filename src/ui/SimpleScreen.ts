@@ -191,6 +191,27 @@ async function confirmBackToSetup(): Promise<boolean> {
   return true;
 }
 
+// コード進行の「↻ 再抽選」の前に、自動生成のメロディも作り直されることを知らせる。
+// false = メロディも作り直す、true = メロディをそのまま残す、null = やめる。
+// 自分で入力したメロディ・まだ作っていないメロディは変わらないので聞かない
+async function askKeepMelodyOnChordReroll(): Promise<boolean | null> {
+  const s = getState();
+  const hasMelody = [...s.melodyNotes, ...s.chorusMelodyNotes].some(n => n.note);
+  if (s.melodyMethod !== "auto" || !hasMelody) return false;
+  const choice = await askChoice({
+    title:   "コード進行を再抽選しますか？",
+    message: "コード進行を選び直すと、新しいコード進行に合わせてメロディも作り直されます。",
+    detail:  "今のメロディを気に入っているときは「メロディを残す」を選んでください。\n"
+      + "メロディを残すと、新しいコード進行とぶつかる音が出ることがあります（あとからメロディの「↻ 再抽選」で作り直せます）。",
+    choices: [
+      { id: "keep",  label: "メロディを残す" },
+      { id: "regen", label: "メロディも作り直す", kind: "primary" },
+    ],
+  });
+  if (choice === null) return null;
+  return choice === "keep";
+}
+
 // 再生中に曲の内容が変わったら先頭から再生し直す
 export async function restartIfPlaying(): Promise<void> {
   if (Playback.isPlaying()) await startPlayback();
@@ -568,12 +589,14 @@ export function initSimpleScreen(): void {
   });
 
   $("s-chord-reroll")?.addEventListener("click", async () => {
+    const keepMelody = await askKeepMelodyOnChordReroll();
+    if (keepMelody === null) return;
     const s = getState();
     const chordPattern = rerollChord(s.genre, s.mood, s.chordPattern?.id);
     setState({ chordPattern, chorusPattern: pickChorus(chordPattern, s.genre, s.mood) });
     setState({ bars: songBars() });
-    // スケールや長さが変わることがあるので、自動生成のメロディは作り直す
-    if (s.melodyMethod === "auto") {
+    // スケールや長さが変わることがあるので、自動生成のメロディは作り直す（「メロディを残す」を選んだときはそのまま）
+    if (s.melodyMethod === "auto" && !keepMelody) {
       setState({ melodyVersion: s.melodyVersion + 1 });
       makeMelody();
     }
