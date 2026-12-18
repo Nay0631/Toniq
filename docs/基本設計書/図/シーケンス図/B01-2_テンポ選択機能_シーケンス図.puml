@@ -18,9 +18,9 @@ activate L3
 L3 -> L4 : タップの記録を消す() : void
 activate L4
 deactivate L4
-L3 -> L5 : ジャンルとテンポからBPMを求める() : void
+L3 -> L5 : 雰囲気の倍率を掛けたBPMを求める() : void
 activate L5
-L5 -> L6 : BPMを取得する() : void
+L5 -> L6 : ジャンルの段階のBPMを取得する() : void
 activate L6
 deactivate L6
 deactivate L5
@@ -32,6 +32,9 @@ opt ジャンルのサンプルを再生中
   activate L8
   deactivate L8
 end
+L3 -> L2 : 選択中のボタンとBPMの値を表示する() : void
+activate L2
+deactivate L2
 deactivate L3
 deactivate L2
 
