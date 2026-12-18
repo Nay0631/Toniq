@@ -11,14 +11,16 @@ import type { QuizCategory, QuizMode } from "./QuizCore";
 export { NOTES, displayNote } from "./QuizCore";
 export type { QuizMode, QuizSetting, Question, QuizAnswer, QuizCategory } from "./QuizCore";
 
-// ===== カテゴリ（各カテゴリの中はやさしい順） =====
+// ===== カテゴリ（やさしい順。カテゴリの中もやさしい順） =====
+// 見て答える問題を先、聴いて答える問題を後にし（2択の聴き取りは例外で前でよい）、前の問題の知識を使う問題を後に置く。
+// カテゴリは、度数を学ぶ音の高さ → リズム・音響 → 度数を前提にするコード・スケールの順。用語は聴き取りのない別枠として最後に置く
 
 export const QUIZ_CATEGORIES: QuizCategory[] = [
   { key: "pitch", label: "音の高さ",
-    modes: [doremiCde, keyPosition, higherLower, earInterval, degreeSemitone, intervalNote, noteInterval] },
-  { key: "chord_scale", label: "コード・スケール",
-    modes: [majorMinorEar, chordNotesMode, chordEar, chordFormula, chordProgEar, scaleNotes, scaleFormula, relativeKey] },
+    modes: [doremiCde, keyPosition, higherLower, degreeSemitone, noteInterval, intervalNote, earInterval] },
   { key: "rhythm_sound", label: "リズム・音響", modes: [meterEar, eqEar] },
+  { key: "chord_scale", label: "コード・スケール",
+    modes: [majorMinorEar, chordNotesMode, scaleNotes, relativeKey, chordFormula, scaleFormula, chordEar, chordProgEar] },
   { key: "terms",        label: "用語",         modes: [toniqTerms, synthParamQuiz] },
 ];
 
