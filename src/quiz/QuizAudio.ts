@@ -84,23 +84,34 @@ export function playChords(chords: number[][], gap = 0.8): void {
 
 // ===== リズム =====
 
-// アクセントの強さ（2 = 小節の頭、1 = 拍のまとまりの頭、0 = 弱拍）の並びをクリック音で鳴らす
-export function playClicks(accents: number[], step: number): void {
+// クリック音の高さと大きさ（アクセント 0 = 弱拍、1 = 拍のまとまりの頭、2 = 小節の頭）
+const CLICK_TONES = [{ freq: 900, level: 0.16 }, { freq: 1150, level: 0.24 }, { freq: 1500, level: 0.34 }];
+
+// 1つのクリックの打つ時刻（開始からの秒数）とアクセント
+export interface ClickHit { at: number; accent: number }
+
+// 時刻を指定したクリック音を鳴らす（3連符・ずれた拍など、等間隔でないリズム用）
+export function playHits(hits: ClickHit[]): void {
   const { c, out, t } = begin();
-  const tones = [{ freq: 900, level: 0.16 }, { freq: 1150, level: 0.24 }, { freq: 1500, level: 0.34 }];
-  accents.forEach((a, i) => {
-    const start = t + i * step;
+  hits.forEach(h => {
+    const start = t + h.at;
+    const tone = CLICK_TONES[h.accent];
     const osc = c.createOscillator();
     const gain = c.createGain();
     osc.type = "square";
-    osc.frequency.value = tones[a].freq;
+    osc.frequency.value = tone.freq;
     gain.gain.setValueAtTime(0, start);
-    gain.gain.linearRampToValueAtTime(tones[a].level, start + 0.004);
+    gain.gain.linearRampToValueAtTime(tone.level, start + 0.004);
     gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.09);
     osc.connect(gain).connect(out);
     osc.start(start);
     osc.stop(start + 0.1);
   });
+}
+
+// アクセントの並びを step 秒ごとのクリック音で鳴らす
+export function playClicks(accents: number[], step: number): void {
+  playHits(accents.map((accent, i) => ({ at: i * step, accent })));
 }
 
 // ===== 音響 =====

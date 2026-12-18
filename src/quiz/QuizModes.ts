@@ -1,6 +1,6 @@
 import { doremiCde, keyPosition, higherLower, earInterval, degreeSemitone, intervalNote, noteInterval } from "./modes/PitchModes";
 import { majorMinorEar, chordNotesMode, chordEar, chordFormula, chordProgEar, scaleNotes, scaleFormula, relativeKey } from "./modes/ChordScaleModes";
-import { meterEar, eqEar } from "./modes/RhythmSoundModes";
+import { bpmEar, meterEar, subdivisionEar, timingEar, eqEar } from "./modes/RhythmSoundModes";
 import { toniqTerms, synthParamQuiz } from "./modes/TermModes";
 import type { QuizCategory, QuizMode } from "./QuizCore";
 
@@ -18,7 +18,7 @@ export type { QuizMode, QuizSetting, Question, QuizAnswer, QuizCategory } from "
 export const QUIZ_CATEGORIES: QuizCategory[] = [
   { key: "pitch", label: "音の高さ",
     modes: [doremiCde, keyPosition, higherLower, degreeSemitone, noteInterval, intervalNote, earInterval] },
-  { key: "rhythm_sound", label: "リズム・音響", modes: [meterEar, eqEar] },
+  { key: "rhythm_sound", label: "リズム・音響", modes: [bpmEar, meterEar, subdivisionEar, timingEar, eqEar] },
   { key: "chord_scale", label: "コード・スケール",
     modes: [majorMinorEar, chordNotesMode, scaleNotes, relativeKey, chordFormula, scaleFormula, chordEar, chordProgEar] },
   { key: "terms",        label: "用語",         modes: [toniqTerms, synthParamQuiz] },

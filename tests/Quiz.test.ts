@@ -3,6 +3,7 @@ import { QUIZ_MODES } from "../src/quiz/QuizModes";
 import { NOTES, PROGRESSIONS, EQ_BANDS, chordType } from "../src/quiz/QuizCore";
 import type { QuizGroup, QuizToggle, Question } from "../src/quiz/QuizCore";
 import { seededRandom } from "./helpers";
+import { beatHits, subdivisionHits, timingHits } from "../src/quiz/modes/RhythmSoundModes";
 
 // 音楽クイズ：出題範囲の初期値・全モードの出題・音程を鍵盤で答える問題の位置
 
@@ -44,7 +45,7 @@ describe("音楽クイズ", () => {
 
   it("初心者向けに、聴き取り・知識の難しいモードは範囲を絞って始め、出題設定でおすすめを案内する", () => {
     const narrowed = ["ear_interval", "degree_semitone", "interval_note", "chord_notes", "chord_ear", "chord_formula",
-      "chord_prog_ear", "scale_notes", "scale_formula", "meter_ear", "eq_ear"];
+      "chord_prog_ear", "scale_notes", "scale_formula", "meter_ear", "eq_ear", "bpm_ear", "subdivision_ear", "timing_ear"];
     for (const id of narrowed) {
       const range = groupsOf(id).find(g => g.label.startsWith("出題する"))!;
       expect(range.enabled.size, id).toBeLessThan(range.items.length);
@@ -103,5 +104,36 @@ describe("音楽クイズ", () => {
       expect(b.trim).toBeLessThanOrEqual(6);
     }
     expect(EQ_BANDS.filter(b => b.trim > 0).map(b => b.freq)).toEqual([40, 14000]);
+  });
+
+  it("リズムの問題のクリック：BPM・1拍の分け方・ずらした拍の時刻が合う", () => {
+    // BPM 120 は 0.5 秒ごと、小節の頭だけ高い音
+    const beats = beatHits(120);
+    expect(beats.map(h => h.at)).toEqual([0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5]);
+    expect(beats.map(h => h.accent)).toEqual([2, 1, 1, 1, 2, 1, 1, 1]);
+
+    // 3連符は1拍に3つ、拍の頭以外は弱いクリック
+    const triplets = subdivisionHits(3, 60);
+    expect(triplets).toHaveLength(2 * 4 * 3);
+    expect(triplets.slice(0, 4).map(h => h.at)).toEqual([0, 1 / 3, 2 / 3, 1]);
+    expect(triplets.slice(0, 4).map(h => h.accent)).toEqual([2, 0, 0, 1]);
+
+    // ずれた音：1小節目は見本のまま、2小節目の指定した拍だけずれる
+    const plain = beatHits(100);
+    const shifted = timingHits(2, -0.1);
+    shifted.forEach((h, i) => expect(h.at, `${i}`).toBeCloseTo(plain[i].at + (i === 6 ? -0.1 : 0)));
+  });
+
+  it("3連符？8分？は、出題範囲を1つに絞っても2択以上になる", () => {
+    Math.random = seededRandom(3);
+    for (const only of ["0", "1", "2"]) {
+      withSettings("subdivision_ear", () => { groupsOf("subdivision_ear")[0].enabled = new Set([only]); }, () => {
+        for (const q of questions("subdivision_ear", 10)) {
+          if (q.answer.kind !== "choice") throw new Error("選択肢の問題ではありません");
+          expect(q.answer.choices.length, only).toBeGreaterThanOrEqual(2);
+          expect(q.answer.choices).toContain(q.answer.correct);
+        }
+      });
+    }
   });
 });
