@@ -28,8 +28,9 @@ export const majorMinorEar: QuizMode = {
       explain: `今のコードは ${NOTES[root]}${ct.suffix}（${noteList(chordNotes(root, ct))}）。` +
         "メジャーは明るく、マイナーは暗く聴こえます。違いは真ん中の音で、マイナーはメジャーより半音低くなります。",
       sounds: [
-        { label: "コードを再生", play: () => A.playNotes(chordMidis(root, ct)) },
-        { label: "1音ずつ再生", play: () => A.playMelody(chordMidis(root, ct), 0.4) },
+        { label: "コードを再生", play: () => A.playChord(chordMidis(root, ct)) },
+        { label: "1音ずつ重ねて再生", play: () => A.playStacked(chordMidis(root, ct)) },
+        { label: "1音ずつ再生", play: () => A.playMelody(chordMidis(root, ct), 0.7, 1.8) },
       ],
     };
   },
@@ -51,7 +52,10 @@ export const chordNotesMode = ((): QuizMode => {
       const ct = pickFrom(chords, CHORD_TYPES);
       const notes = chordNotes(root, ct);
       const explain = chordExplain(root, ct);
-      const sounds = [{ label: "コードを再生", play: () => A.playNotes(chordMidis(root, ct)), afterAnswer: true }];
+      const sounds = [
+        { label: "コードを再生", play: () => A.playChord(chordMidis(root, ct)), afterAnswer: true },
+        { label: "1音ずつ重ねて再生", play: () => A.playStacked(chordMidis(root, ct)), afterAnswer: true },
+      ];
       if (pick(types) === "to_notes") {
         return {
           label: "構成音を鍵盤で選んで「決定」を押してください", prompt: NOTES[root] + ct.suffix,
@@ -84,8 +88,9 @@ export const chordEar = ((): QuizMode => {
       const midis = chordMidis(root, ct);
       const explain = chordExplain(root, ct);
       const sounds = [
-        { label: "コードを再生", play: () => A.playNotes(midis) },
-        { label: "1音ずつ再生", play: () => A.playMelody(midis, 0.4) },
+        { label: "コードを再生", play: () => A.playChord(midis) },
+        { label: "1音ずつ重ねて再生", play: () => A.playStacked(midis) },
+        { label: "1音ずつ再生", play: () => A.playMelody(midis, 0.7, 1.8) },
       ];
       if (pick(modes) === "piano") {
         return {

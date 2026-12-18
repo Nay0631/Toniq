@@ -33,13 +33,15 @@ function midiToFreq(midi: number): number {
   return 440 * 2 ** ((midi - 69) / 12);
 }
 
-// ピアノ風の音（三角波に2倍音のサイン波を薄く重ねる）
-function pianoTone(c: AudioContext, dest: AudioNode, midi: number, t: number, level: number): void {
+// ピアノ風の音（三角波に2倍音のサイン波を薄く重ねる）。length = 鳴り終わるまでの秒数
+// 長くするときは、すぐ消えないように前半はゆっくり減らし（半分ほどの大きさまで）、終わりの 0.6 秒で消す
+function pianoTone(c: AudioContext, dest: AudioNode, midi: number, t: number, level: number, length = 1.1): void {
   const freq = midiToFreq(midi);
   const gain = c.createGain();
   gain.gain.setValueAtTime(0, t);
   gain.gain.linearRampToValueAtTime(level, t + 0.015);
-  gain.gain.exponentialRampToValueAtTime(0.0001, t + 1.1);
+  if (length > 1.1) gain.gain.exponentialRampToValueAtTime(level * 0.45, t + length - 0.6);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + length);
   gain.connect(dest);
 
   const osc = c.createOscillator();
@@ -54,7 +56,7 @@ function pianoTone(c: AudioContext, dest: AudioNode, midi: number, t: number, le
   overtoneGain.gain.value = 0.3;
   overtone.connect(overtoneGain).connect(gain);
 
-  [osc, overtone].forEach(o => { o.start(t); o.stop(t + 1.15); });
+  [osc, overtone].forEach(o => { o.start(t); o.stop(t + length + 0.05); });
 }
 
 // 和音が大きくなりすぎないよう、音数に合わせて1音の音量を下げる
@@ -70,10 +72,39 @@ export function playNotes(midis: number[]): void {
   midis.forEach(m => pianoTone(c, out, m, t, chordLevel(midis.length)));
 }
 
-// 1音ずつ順に鳴らす
-export function playMelody(midis: number[], gap = 0.55): void {
+// コードを鳴らす（響きを聴き分けやすいよう、同時に鳴らす音より長く伸ばす）
+const CHORD_SECONDS = 2.6;
+export function playChord(midis: number[]): void {
   const { c, out, t } = begin();
-  midis.forEach((m, i) => pianoTone(c, out, m, t + i * gap, chordLevel(1)));
+  midis.forEach(m => pianoTone(c, out, m, t, chordLevel(midis.length), CHORD_SECONDS));
+}
+
+// 下の音から1音ずつ足して、最後はコードにする（前の音は伸ばしたまま。全部そろってから CHORD_SECONDS 鳴らす）
+export function playStacked(midis: number[], gap = 0.6): void {
+  const { c, out, t } = begin();
+  const sorted = [...midis].sort((a, b) => a - b);
+  const end = t + (sorted.length - 1) * gap + CHORD_SECONDS;
+  sorted.forEach((m, i) => {
+    const start = t + i * gap;
+    pianoTone(c, out, m, start, chordLevel(sorted.length), end - start);
+  });
+}
+
+// 鍵盤を押したときの1音。問題の音と聴き比べられるよう、鳴っている音は止めずに重ねる
+export function playKeyNote(midi: number): void {
+  const c = audio();
+  if (!bus) {
+    bus = c.createGain();
+    bus.connect(c.destination);
+  }
+  pianoTone(c, bus, midi, c.currentTime + 0.01, chordLevel(1));
+}
+
+// 1音ずつ順に鳴らす
+// length = 1音の鳴る長さ（秒）
+export function playMelody(midis: number[], gap = 0.55, length = 1.1): void {
+  const { c, out, t } = begin();
+  midis.forEach((m, i) => pianoTone(c, out, m, t + i * gap, chordLevel(1), length));
 }
 
 // 和音を順に鳴らす（コード進行）
